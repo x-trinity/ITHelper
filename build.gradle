@@ -41,6 +41,7 @@ dependencies {
     implementation files('libs/web-lib-1.0.jar')
     implementation files('libs/perm-lib-1.3.1.jar')
     implementation files('libs/events-lib-1.1.jar')
+    implementation files('libs/JwtLib-1.1.jar')
 
     implementation("org.slf4j:slf4j-simple:2.0.13")
     implementation("io.javalin:javalin:6.7.0")
