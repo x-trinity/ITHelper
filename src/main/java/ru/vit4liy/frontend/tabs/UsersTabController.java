@@ -113,4 +113,9 @@ public class UsersTabController extends BaseTabController {
             }
         });
     }
+
+    @Override
+    public void clearData() {
+        data.clear();
+    }
 }

@@ -77,4 +77,9 @@ public class SessionsTabController extends BaseTabController {
             }
         });
     }
+
+    @Override
+    public void clearData() {
+        data.clear();
+    }
 }

@@ -21,9 +21,9 @@ import ru.vit4liy.base.model.type.Type;
 import ru.vit4liy.base.model.typemark.TypeMark;
 import ru.vit4liy.frontend.base.BaseTabController;
 import ru.vit4liy.frontend.util.AlertUtil;
+import ru.vit4liy.frontend.util.AuthTokenStore;
 import ru.vit4liy.frontend.util.ClientUser;
 import ru.vit4liy.frontend.util.DeviceStatusUtil;
-
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,7 +32,6 @@ import java.util.ResourceBundle;
 import java.util.function.Function;
 
 public class DataEntryController extends BaseTabController {
-
     @FXML private HBox deviceLocationCascade;
     @FXML private TextField tfDeviceSerial;
     @FXML private TextField tfDeviceInv;
@@ -42,13 +41,11 @@ public class DataEntryController extends BaseTabController {
     @FXML private ComboBox<OSystem> cbDeviceOs;
     @FXML private ComboBox<String> cbDeviceStatus;
     @FXML private TextField tfDeviceDescription;
-
     @FXML private HBox employeeLocationCascade;
     @FXML private TextField tfEmployeeSurname;
     @FXML private TextField tfEmployeeName;
     @FXML private TextField tfEmployeeThirdname;
     @FXML private TextField tfEmployeePhone;
-
     @FXML private HBox phoneLocationCascade;
     @FXML private TextField tfPhoneCorp;
     @FXML private TextField tfPhonePublic;
@@ -57,7 +54,6 @@ public class DataEntryController extends BaseTabController {
     private List<ComboBox<Location>> deviceLocationBoxes = new ArrayList<>();
     private List<ComboBox<Location>> employeeLocationBoxes = new ArrayList<>();
     private List<ComboBox<Location>> phoneLocationBoxes = new ArrayList<>();
-
     private List<Location> allLocations = new ArrayList<>();
     private List<Type> allTypes = new ArrayList<>();
     private List<TypeMark> allMarks = new ArrayList<>();
@@ -67,7 +63,6 @@ public class DataEntryController extends BaseTabController {
     public void initialize(URL url, ResourceBundle rb) {
         setupDeviceStatusComboBox();
         setupDeviceTypeListener();
-        Platform.runLater(this::loadInitialData);
     }
 
     @Override
@@ -88,7 +83,6 @@ public class DataEntryController extends BaseTabController {
     private void updateMarkFieldState() {
         Type selectedType = cbDeviceType.getValue();
         String typedType = cbDeviceType.getEditor().getText().trim();
-
         if (selectedType != null) {
             long typeId = ((Number) selectedType.getId()).longValue();
             loadMarksForExistingType(typeId);
@@ -122,7 +116,6 @@ public class DataEntryController extends BaseTabController {
             cbDeviceMark.setPromptText("Загрузка марок...");
             cbDeviceMark.setDisable(true);
         });
-
         runAsync(() -> {
             try {
                 List<TypeMark> marks = App.getInstance().bus().getTypeMarkService()
@@ -145,23 +138,20 @@ public class DataEntryController extends BaseTabController {
     }
 
     public void loadInitialData() {
+        if (!AuthTokenStore.isLoggedIn()) return;
         runAsync(() -> {
             try {
                 allLocations = App.getInstance().bus().getLocationService().getAll(ClientUser.get());
                 allTypes = App.getInstance().bus().getTypeService().getAll(ClientUser.get());
                 allOsSystems = App.getInstance().bus().getOSystemService().getAll(ClientUser.get());
-
                 Platform.runLater(() -> {
                     buildLocationCascade(deviceLocationCascade, deviceLocationBoxes, null);
                     buildLocationCascade(employeeLocationCascade, employeeLocationBoxes, null);
                     buildLocationCascade(phoneLocationCascade, phoneLocationBoxes, null);
-
                     setupEditableComboBox(cbDeviceType, allTypes, Type::getDisplayName);
-
                     setupEditableComboBox(cbDeviceMark, allMarks, TypeMark::getDisplayName);
                     cbDeviceMark.setDisable(true);
                     cbDeviceMark.setPromptText("Сначала укажите тип");
-
                     setupEditableComboBox(cbDeviceOs, allOsSystems, OSystem::getDisplayName);
                 });
             } catch (Exception e) {
@@ -174,7 +164,6 @@ public class DataEntryController extends BaseTabController {
         if (comboBox == null) return;
         comboBox.setEditable(true);
         comboBox.setItems(FXCollections.observableArrayList(items));
-
         comboBox.setCellFactory(lv -> new javafx.scene.control.ListCell<>() {
             @Override
             protected void updateItem(T item, boolean empty) {
@@ -189,13 +178,11 @@ public class DataEntryController extends BaseTabController {
                 setText((empty || item == null) ? null : textExtractor.apply(item));
             }
         });
-
         comboBox.setConverter(new StringConverter<>() {
             @Override
             public String toString(T object) {
                 return object == null ? "" : textExtractor.apply(object);
             }
-
             @Override
             public T fromString(String string) {
                 if (string == null || string.isBlank()) return null;
@@ -205,7 +192,6 @@ public class DataEntryController extends BaseTabController {
                         .orElse(null);
             }
         });
-
         comboBox.setOnAction(e -> {
             T selected = comboBox.getValue();
             if (selected != null) {
@@ -232,20 +218,15 @@ public class DataEntryController extends BaseTabController {
             sep.setStyle("-fx-font-weight: bold; -fx-text-fill: #6b7280;");
             container.getChildren().add(sep);
         }
-
         ComboBox<Location> cb = new ComboBox<>();
         cb.setPromptText(level == 0 ? "Корневая локация" : "Дочерняя локация");
         cb.setEditable(true);
-
         cb.setPrefWidth(200);
         cb.setMaxWidth(250);
-
         List<Location> options = (parent == null)
                 ? allLocations.stream().filter(l -> l.getParentId() == null || l.getParentId() == 0).toList()
                 : allLocations.stream().filter(l -> parent.getId().equals(l.getParentId())).toList();
-
         cb.setItems(FXCollections.observableArrayList(options));
-
         cb.setCellFactory(lv -> new javafx.scene.control.ListCell<>() {
             @Override
             protected void updateItem(Location item, boolean empty) {
@@ -260,13 +241,11 @@ public class DataEntryController extends BaseTabController {
                 setText((empty || item == null) ? null : item.getDisplayName());
             }
         });
-
         cb.setConverter(new StringConverter<>() {
             @Override
             public String toString(Location obj) {
                 return obj == null ? "" : obj.getDisplayName();
             }
-
             @Override
             public Location fromString(String str) {
                 if (str == null || str.isBlank()) return null;
@@ -276,7 +255,6 @@ public class DataEntryController extends BaseTabController {
                         .orElse(null);
             }
         });
-
         cb.setOnAction(e -> {
             Location selected = cb.getValue();
             Platform.runLater(() -> {
@@ -285,16 +263,13 @@ public class DataEntryController extends BaseTabController {
                     container.getChildren().remove(currentIndex + 1, container.getChildren().size());
                 }
                 boxes.subList(level + 1, boxes.size()).clear();
-
                 if (selected != null) {
                     addLocationLevel(container, boxes, level + 1, selected, null);
                 }
             });
         });
-
         boxes.add(cb);
         container.getChildren().add(cb);
-
         if (preselected != null) {
             cb.setValue(preselected);
             if (preselected.getId() != null) {
@@ -306,17 +281,13 @@ public class DataEntryController extends BaseTabController {
     private Location resolveOrCreateLocation(List<ComboBox<Location>> boxes) throws Exception {
         Location currentParent = null;
         Location lastFilledLocation = null;
-
         for (ComboBox<Location> cb : boxes) {
             Location selected = cb.getValue();
             String typedName = cb.getEditor().getText().trim();
-
             if (selected == null && typedName.isBlank()) {
                 break;
             }
-
             Location resolved = selected;
-
             if (resolved == null && !typedName.isBlank()) {
                 Long expectedParentId = currentParent != null ? currentParent.getId() : null;
                 resolved = allLocations.stream()
@@ -325,33 +296,26 @@ public class DataEntryController extends BaseTabController {
                         .findFirst()
                         .orElse(null);
             }
-
             if (resolved == null && !typedName.isBlank()) {
                 resolved = new Location();
                 resolved.setDisplayName(typedName);
                 resolved.setParentId(currentParent != null ? currentParent.getId() : null);
                 resolved.setKey("LOC-" + typedName.toUpperCase().replaceAll("[^A-ZА-Я0-9]", "_") + "-" + System.currentTimeMillis() % 10000);
-
                 long newId = App.getInstance().bus().getLocationService().create(ClientUser.get(), resolved);
                 resolved.setId(newId);
-
                 allLocations.add(resolved);
             }
-
             if (resolved != null) {
                 currentParent = resolved;
                 lastFilledLocation = resolved;
             }
         }
-
         return lastFilledLocation;
     }
-
 
     @FXML
     private void onSubmitDevice() {
         if (!validateDeviceForm()) return;
-
         runAsync(() -> {
             try {
                 Location finalLocation = resolveOrCreateLocation(deviceLocationBoxes);
@@ -359,7 +323,6 @@ public class DataEntryController extends BaseTabController {
                     Platform.runLater(() -> showError("Укажите расположение"));
                     return;
                 }
-
                 Type type = cbDeviceType.getValue();
                 if (type == null) {
                     String typeName = cbDeviceType.getEditor().getText().trim();
@@ -378,12 +341,10 @@ public class DataEntryController extends BaseTabController {
                         }
                     }
                 }
-
                 if (type == null) {
                     Platform.runLater(() -> showError("Укажите тип устройства"));
                     return;
                 }
-
                 TypeMark mark = cbDeviceMark.getValue();
                 if (mark == null) {
                     String markName = cbDeviceMark.getEditor().getText().trim();
@@ -402,13 +363,11 @@ public class DataEntryController extends BaseTabController {
                             long markId = App.getInstance().bus().getTypeMarkService().create(ClientUser.get(), mark);
                             mark.setId(markId);
                             allMarks.add(mark);
-
-                            final TypeMark createdMark = mark;
-                            Platform.runLater(() -> cbDeviceMark.getItems().add(createdMark));
+                            TypeMark finalMark = mark;
+                            Platform.runLater(() -> cbDeviceMark.getItems().add(finalMark));
                         }
                     }
                 }
-
                 OSystem os = cbDeviceOs.getValue();
                 if (os == null) {
                     String osName = cbDeviceOs.getEditor().getText().trim();
@@ -426,7 +385,6 @@ public class DataEntryController extends BaseTabController {
                         }
                     }
                 }
-
                 Device device = new Device();
                 device.setDeviceSerial(tfDeviceSerial.getText().isBlank() ? null : tfDeviceSerial.getText().trim());
                 device.setDeviceInventoryNumber(tfDeviceInv.getText().isBlank() ? null : tfDeviceInv.getText().trim());
@@ -437,16 +395,13 @@ public class DataEntryController extends BaseTabController {
                 device.setStatus(DeviceStatusUtil.getDbKey(cbDeviceStatus.getValue()));
                 device.setDescription(tfDeviceDescription.getText().trim());
                 device.setLastChecked(System.currentTimeMillis());
-
                 long deviceId = App.getInstance().bus().getDeviceService().create(ClientUser.get(), device);
-
                 DeviceLocation dl = new DeviceLocation();
                 dl.setAId(deviceId);
                 dl.setBId(finalLocation.getId());
                 dl.setCreatedAt(System.currentTimeMillis());
                 dl.setLastChecked(System.currentTimeMillis());
                 App.getInstance().bus().getDeviceLocationService().create(ClientUser.get(), dl);
-
                 Platform.runLater(() -> {
                     AlertUtil.info("Успех", "Устройство успешно добавлено");
                     clearDeviceForm();
@@ -461,7 +416,6 @@ public class DataEntryController extends BaseTabController {
     private boolean validateDeviceForm() {
         boolean hasLocation = deviceLocationBoxes.stream()
                 .anyMatch(cb -> !cb.getEditor().getText().trim().isBlank() || cb.getValue() != null);
-
         if (!hasLocation) {
             showError("Укажите расположение");
             return false;
@@ -496,11 +450,9 @@ public class DataEntryController extends BaseTabController {
         tfDeviceDescription.clear();
     }
 
-
     @FXML
     private void onSubmitEmployee() {
         if (!validateEmployeeForm()) return;
-
         runAsync(() -> {
             try {
                 Location finalLocation = resolveOrCreateLocation(employeeLocationBoxes);
@@ -508,7 +460,6 @@ public class DataEntryController extends BaseTabController {
                     Platform.runLater(() -> showError("Укажите расположение"));
                     return;
                 }
-
                 Employee emp = new Employee();
                 emp.setSurname(tfEmployeeSurname.getText().trim());
                 emp.setName(tfEmployeeName.getText().trim());
@@ -519,16 +470,13 @@ public class DataEntryController extends BaseTabController {
                 emp.setLastStatusChange(now);
                 emp.setLastChecked(now);
                 emp.setPhone(tfEmployeePhone.getText().isBlank() ? null : tfEmployeePhone.getText().trim());
-
                 long empId = App.getInstance().bus().getEmployeeService().create(ClientUser.get(), emp);
-
                 EmployeeLocation el = new EmployeeLocation();
                 el.setAId(empId);
                 el.setBId(finalLocation.getId());
                 el.setCreatedAt(now);
                 el.setLastChecked(now);
                 App.getInstance().bus().getEmployeeLocationService().create(ClientUser.get(), el);
-
                 Platform.runLater(() -> {
                     AlertUtil.info("Успех", "Сотрудник успешно добавлен");
                     clearEmployeeForm();
@@ -543,7 +491,6 @@ public class DataEntryController extends BaseTabController {
     private boolean validateEmployeeForm() {
         boolean hasLocation = employeeLocationBoxes.stream()
                 .anyMatch(cb -> !cb.getEditor().getText().trim().isBlank() || cb.getValue() != null);
-
         if (!hasLocation) {
             showError("Укажите расположение");
             return false;
@@ -567,11 +514,9 @@ public class DataEntryController extends BaseTabController {
         tfEmployeePhone.clear();
     }
 
-
     @FXML
     private void onSubmitPhone() {
         if (!validatePhoneForm()) return;
-
         runAsync(() -> {
             try {
                 Location finalLocation = resolveOrCreateLocation(phoneLocationBoxes);
@@ -579,22 +524,18 @@ public class DataEntryController extends BaseTabController {
                     Platform.runLater(() -> showError("Укажите расположение"));
                     return;
                 }
-
                 Phone phone = new Phone();
                 phone.setCorpPhoneNumber(tfPhoneCorp.getText().trim());
                 phone.setPublicPhoneNumber(tfPhonePublic.getText().isBlank() ? null : tfPhonePublic.getText().trim());
                 phone.setIp(tfPhoneIp.getText().isBlank() ? null : tfPhoneIp.getText().trim());
                 phone.setLastChecked(System.currentTimeMillis());
-
                 long phoneId = App.getInstance().bus().getPhoneService().create(ClientUser.get(), phone);
-
                 LocationPhone lp = new LocationPhone();
                 lp.setAId(finalLocation.getId());
                 lp.setBId(phoneId);
                 lp.setCreatedAt(System.currentTimeMillis());
                 lp.setLastChecked(System.currentTimeMillis());
                 App.getInstance().bus().getLocationPhoneService().create(ClientUser.get(), lp);
-
                 Platform.runLater(() -> {
                     AlertUtil.info("Успех", "Телефон успешно добавлен");
                     clearPhoneForm();
@@ -609,30 +550,25 @@ public class DataEntryController extends BaseTabController {
     private boolean validatePhoneForm() {
         boolean hasLocation = phoneLocationBoxes.stream()
                 .anyMatch(cb -> !cb.getEditor().getText().trim().isBlank() || cb.getValue() != null);
-
         if (!hasLocation) {
             showError("Укажите расположение");
             return false;
         }
-
         String corp = tfPhoneCorp.getText().trim();
         if (corp.isEmpty() || !corp.matches("\\d{4}")) {
             showError("Внутренний номер должен содержать ровно 4 цифры");
             return false;
         }
-
         String pub = tfPhonePublic.getText().trim();
         if (!pub.isEmpty() && !pub.matches("\\d{6}")) {
             showError("Внешний номер должен содержать ровно 6 цифр");
             return false;
         }
-
         String ip = tfPhoneIp.getText().trim();
         if (!ip.isEmpty() && !isValidIp(ip)) {
             showError("Неверный формат IP-адреса");
             return false;
         }
-
         return true;
     }
 
@@ -643,6 +579,28 @@ public class DataEntryController extends BaseTabController {
 
     private void clearPhoneForm() {
         buildLocationCascade(phoneLocationCascade, phoneLocationBoxes, null);
+        tfPhoneCorp.clear();
+        tfPhonePublic.clear();
+        tfPhoneIp.clear();
+    }
+
+    @Override
+    public void clearData() {
+        allLocations.clear();
+        allTypes.clear();
+        allMarks.clear();
+        allOsSystems.clear();
+        deviceLocationBoxes.clear();
+        employeeLocationBoxes.clear();
+        phoneLocationBoxes.clear();
+        tfDeviceSerial.clear();
+        tfDeviceInv.clear();
+        tfDeviceIp.clear();
+        tfDeviceDescription.clear();
+        tfEmployeeSurname.clear();
+        tfEmployeeName.clear();
+        tfEmployeeThirdname.clear();
+        tfEmployeePhone.clear();
         tfPhoneCorp.clear();
         tfPhonePublic.clear();
         tfPhoneIp.clear();

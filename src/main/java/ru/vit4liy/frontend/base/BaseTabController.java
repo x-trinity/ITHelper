@@ -4,21 +4,23 @@ import javafx.fxml.Initializable;
 import ru.vit4liy.frontend.util.AlertUtil;
 import ru.vit4liy.frontend.util.ApplicationFeatures;
 
-
 public abstract class BaseTabController implements Initializable {
-
     protected abstract void onFirstLoad();
-
     protected void onTabSelected() { }
-
     private boolean loaded = false;
 
     public final void handleTabSelected() {
+        if (!ru.vit4liy.frontend.util.AuthTokenStore.isLoggedIn()) {
+            return;
+        }
         if (!loaded) {
             loaded = true;
             onFirstLoad();
         }
         onTabSelected();
+    }
+
+    public void clearData() {
     }
 
     protected void runAsync(Runnable task) {

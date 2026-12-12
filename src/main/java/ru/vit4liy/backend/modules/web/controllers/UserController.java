@@ -11,12 +11,12 @@ public class UserController extends ApiController {
 
     @Override
     protected void initEndpoints() {
-//        get("", this::getAll);
-//        get("/{id}", this::getById);
-//        get("/username/{username}", this::getByUsername);
-//        post("", this::create);
-//        put("/{id}", this::update);
-//        delete("/{id}", this::delete);
+        get("", this::getAll);
+        get("/{id}", this::getById);
+        get("/username/{username}", this::getByUsername);
+        post("", this::create);
+        put("/{id}", this::update);
+        delete("/{id}", this::delete);
     }
 
     @Override
@@ -59,19 +59,14 @@ public class UserController extends ApiController {
     private void create(Context ctx) {
         try {
             User user = ctx.bodyAsClass(User.class);
-
             if (user.getPlainPassword() == null || user.getPlainPassword().isBlank()) {
                 sendError(ctx, "Password is required!");
                 return;
             }
-
             if (bus().getUserService().findByUsername(executor(), user.getUsername()).isPresent()) {
                 sendError(ctx, "User with username " + user.getUsername() + " already exists!");
                 return;
             }
-
-            user.setPassword(user.getPlainPassword());
-
             long id = bus().getUserService().create(executor(), user);
             sendOk(ctx, id);
         } catch (Exception e) {
@@ -84,15 +79,6 @@ public class UserController extends ApiController {
             long id = parseLongParam(ctx, "id");
             User user = ctx.bodyAsClass(User.class);
             user.setId(id);
-
-            if (user.getPlainPassword() != null && !user.getPlainPassword().isBlank()) {
-                user.setPassword(user.getPlainPassword());
-            } else {
-                User oldUser = bus().getUserService().getById(executor(), id)
-                        .orElseThrow(() -> new Exception("User not found"));
-                user.setPasswordHash(oldUser.getPasswordHash());
-            }
-
             boolean ok = bus().getUserService().update(executor(), user);
             sendOk(ctx, ok);
         } catch (Exception e) {

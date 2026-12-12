@@ -10,7 +10,7 @@ import ru.vit4liy.rsc.service.GenericDatabaseBusService;
 import java.net.http.HttpClient;
 
 public class WebBackendDataBus implements BackendDataBus {
-    private final String baseUrl;
+    private String baseUrl;
     private final HttpClient httpClient;
     private final ObjectMapper mapper;
     private final DeviceBusService deviceBusService;
@@ -44,6 +44,24 @@ public class WebBackendDataBus implements BackendDataBus {
         this.databaseService = new HttpDatabaseService(httpClient, baseUrl, mapper);
         this.userBusService = new HttpUserService(httpClient, baseUrl, mapper);
         this.sessionBusService = new HttpSessionService(httpClient, baseUrl, mapper);
+    }
+
+    @Override
+    public void updateBaseUrl(String address, int port) {
+        this.baseUrl = "http://" + address + ":" + port;
+        ((HttpDeviceService) deviceBusService).setBaseUrl(this.baseUrl);
+        ((HttpDeviceLocationService) deviceLocationBusService).setBaseUrl(this.baseUrl);
+        ((HttpEmployeeService) employeeBusService).setBaseUrl(this.baseUrl);
+        ((HttpEmployeeLocationService) employeeLocationBusService).setBaseUrl(this.baseUrl);
+        ((HttpLocationService) locationBusService).setBaseUrl(this.baseUrl);
+        ((HttpLocationPhoneService) locationPhoneBusService).setBaseUrl(this.baseUrl);
+        ((HttpOSystemService) oSystemBusService).setBaseUrl(this.baseUrl);
+        ((HttpPhoneService) phoneBusService).setBaseUrl(this.baseUrl);
+        ((HttpTypeService) typeBusService).setBaseUrl(this.baseUrl);
+        ((HttpTypeMarkService) typeMarkBusService).setBaseUrl(this.baseUrl);
+        ((HttpDatabaseService) databaseService).setBaseUrl(this.baseUrl);
+        ((HttpUserService) userBusService).setBaseUrl(this.baseUrl);
+        ((HttpSessionService) sessionBusService).setBaseUrl(this.baseUrl);
     }
 
     @Override public DeviceBusService getDeviceService() { return deviceBusService; }

@@ -301,4 +301,10 @@ public class DevicesTabController extends BaseTabController {
         lblStatus.setText("—");
         lblDescription.setText("—");
     }
+
+    @Override
+    public void clearData() {
+        data.clear();
+        clearDetails();
+    }
 }

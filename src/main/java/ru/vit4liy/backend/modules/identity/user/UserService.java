@@ -21,6 +21,10 @@ public class UserService extends EntityService<User> implements UserBusService {
     @Override
     public long create(Permissible executor, User entity) throws SQLException, MissingPermissionException {
         requirePermissions(executor, "user.create");
+        if (entity.getPlainPassword() != null && !entity.getPlainPassword().isBlank()) {
+            entity.setPassword(entity.getPlainPassword());
+            entity.setPlainPassword(null);
+        }
         return super.create(executor, entity);
     }
 
@@ -33,6 +37,14 @@ public class UserService extends EntityService<User> implements UserBusService {
     @Override
     public boolean update(Permissible executor, User entity) throws SQLException, MissingPermissionException {
         requirePermissions(executor, "user.update");
+        if (entity.getPlainPassword() != null && !entity.getPlainPassword().isBlank()) {
+            entity.setPassword(entity.getPlainPassword());
+            entity.setPlainPassword(null);
+        } else if (entity.getPasswordHash() == null || entity.getPasswordHash().isBlank()) {
+            User oldUser = userRepository.findById(entity.getId())
+                    .orElseThrow(() -> new RuntimeException("User not found"));
+            entity.setPasswordHash(oldUser.getPasswordHash());
+        }
         return super.update(executor, entity);
     }
 
@@ -50,7 +62,6 @@ public class UserService extends EntityService<User> implements UserBusService {
 
     public User register(Permissible permissible, String username, String password, String roleKey) throws Exception {
         permissionService.checkPermissions(permissible, "user.create");
-
         if (username == null || password == null) {
             throw new Exception("Username and password cannot be empty!");
         }
@@ -69,7 +80,6 @@ public class UserService extends EntityService<User> implements UserBusService {
     public User registerAdmin(String password) throws Exception {
         String username = "admin";
         String roleKey = "admin";
-
         if (password == null) {
             throw new Exception("Password cannot be empty!");
         }
@@ -82,7 +92,6 @@ public class UserService extends EntityService<User> implements UserBusService {
         user.setRole(roleKey);
         return userRepository.findById(userRepository.create(user)).orElse(null);
     }
-
 
     @Override
     public Optional<User> findByUsername(Permissible permissible, String username) throws Exception {

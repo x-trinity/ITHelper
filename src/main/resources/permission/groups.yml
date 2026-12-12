@@ -14,6 +14,11 @@ groups:
       - "type.*"
       - "typemark.*"
       - "user.read"
+      - "data_entry.tab"
+      - "type.tab"
+      - "typemark.tab"
+      - "phone.tab"
+      - "os.tab"
   admin:
     name: "Администратор"
     inherits:

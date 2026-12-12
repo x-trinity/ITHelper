@@ -12,17 +12,22 @@ import ru.vit4liy.base.model.typemark.TypeMark;
 import ru.vit4liy.frontend.base.BaseTabController;
 import ru.vit4liy.frontend.dialogs.TypeMarkCreateDialog;
 import ru.vit4liy.frontend.util.AlertUtil;
-import ru.vit4liy.frontend.util.ApplicationFeatures;
+import ru.vit4liy.frontend.util.AuthTokenStore;
 import ru.vit4liy.frontend.util.ClientUser;
-import ru.vit4liy.perm.MissingPermissionException;
-
 import java.net.URL;
-import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.ResourceBundle;
 
 public class DictionariesTabController extends BaseTabController {
-
     @FXML private TabPane dictTabPane;
+    @FXML private Tab tabTypes;
+    @FXML private Tab tabMarks;
+    @FXML private Tab tabPhones;
+    @FXML private Tab tabOs;
+
     @FXML private TableView<Type> typesTable;
     @FXML private TableColumn<Type, String> colTypeName;
     @FXML private TableView<TypeMark> marksTable;
@@ -31,9 +36,28 @@ public class DictionariesTabController extends BaseTabController {
     @FXML private TableView<Phone> phonesTable;
     @FXML private TableColumn<Phone, String> colPhoneCorp;
     @FXML private TableColumn<Phone, String> colPhonePublic;
+    @FXML private TableView<OSystem> osTable;
+    @FXML private TableColumn<OSystem, String> colOsName;
+
+    private final Map<Tab, String> subTabPermissionMap = new LinkedHashMap<>();
 
     @Override
     public void initialize(URL url, ResourceBundle rb) {
+        if (tabTypes != null) subTabPermissionMap.put(tabTypes, "type.tab");
+        if (tabMarks != null) subTabPermissionMap.put(tabMarks, "typemark.tab");
+        if (tabPhones != null) subTabPermissionMap.put(tabPhones, "phone.tab");
+        if (tabOs != null) subTabPermissionMap.put(tabOs, "os.tab");
+
+        System.out.println("[DictionariesTabController] subTabPermissionMap size: " + subTabPermissionMap.size());
+        System.out.println("[DictionariesTabController] tabTypes: " + tabTypes);
+        System.out.println("[DictionariesTabController] tabMarks: " + tabMarks);
+        System.out.println("[DictionariesTabController] tabPhones: " + tabPhones);
+        System.out.println("[DictionariesTabController] tabOs: " + tabOs);
+        System.out.println("[DictionariesTabController] dictTabPane: " + dictTabPane);
+        if (dictTabPane != null) {
+            System.out.println("[DictionariesTabController] dictTabPane tabs count: " + dictTabPane.getTabs().size());
+        }
+
         colTypeName.setCellValueFactory(cd -> new javafx.beans.property.SimpleStringProperty(cd.getValue().getDisplayName()));
         colMarkName.setCellValueFactory(cd -> new javafx.beans.property.SimpleStringProperty(cd.getValue().getDisplayName()));
         colMarkType.setCellValueFactory(cd -> {
@@ -52,42 +76,55 @@ public class DictionariesTabController extends BaseTabController {
     @Override
     protected void onTabSelected() { reloadAll(); }
 
+    @Override
+    public void clearData() {
+        if (typesTable != null) typesTable.getItems().clear();
+        if (marksTable != null) marksTable.getItems().clear();
+        if (phonesTable != null) phonesTable.getItems().clear();
+        if (osTable != null) osTable.getItems().clear();
+    }
+
+    public void applyPermissions() {
+        System.out.println("[DictionariesTabController.applyPermissions] called");
+        System.out.println("[DictionariesTabController.applyPermissions] subTabPermissionMap size: " + subTabPermissionMap.size());
+
+        List<Tab> visibleTabs = new ArrayList<>();
+        for (Map.Entry<Tab, String> entry : subTabPermissionMap.entrySet()) {
+            Tab tab = entry.getKey();
+            String permission = entry.getValue();
+            boolean hasPerm = AuthTokenStore.hasPermission(permission);
+            System.out.println("[DictionariesTabController.applyPermissions] tab=" + tab + ", permission=" + permission + ", hasPerm=" + hasPerm);
+            if (tab != null && hasPerm) {
+                visibleTabs.add(tab);
+            }
+        }
+
+        System.out.println("[DictionariesTabController.applyPermissions] visibleTabs count: " + visibleTabs.size());
+
+        if (dictTabPane != null) {
+            dictTabPane.getTabs().setAll(visibleTabs);
+            if (!dictTabPane.getTabs().isEmpty() && dictTabPane.getSelectionModel().getSelectedItem() == null) {
+                dictTabPane.getSelectionModel().selectFirst();
+            }
+        } else {
+            System.out.println("[DictionariesTabController.applyPermissions] dictTabPane is NULL!");
+        }
+    }
+
     public void reloadAll() {
         runAsync(() -> {
             try {
                 Platform.runLater(() -> {
-                    try {
-                        typesTable.setItems(FXCollections.observableArrayList(App.getInstance().bus().getTypeService().getAll(ClientUser.get())));
-                    } catch (SQLException e) {
-                        throw new RuntimeException(e);
-                    } catch (Exception e) {
-                        throw new RuntimeException(e);
-                    }
+                    try { typesTable.setItems(FXCollections.observableArrayList(App.getInstance().bus().getTypeService().getAll(ClientUser.get()))); } catch (Exception e) { throw new RuntimeException(e); }
                 });
                 Platform.runLater(() -> {
-                    try {
-                        marksTable.setItems(FXCollections.observableArrayList(App.getInstance().bus().getTypeMarkService().getAll(ClientUser.get())));
-                    } catch (SQLException e) {
-                        throw new RuntimeException(e);
-                    } catch (Exception e) {
-                        throw new RuntimeException(e);
-                    }
+                    try { marksTable.setItems(FXCollections.observableArrayList(App.getInstance().bus().getTypeMarkService().getAll(ClientUser.get()))); } catch (Exception e) { throw new RuntimeException(e); }
                 });
                 Platform.runLater(() -> {
-                    try {
-                        phonesTable.setItems(FXCollections.observableArrayList(App.getInstance().bus().getPhoneService().getAll(ClientUser.get())));
-                    } catch (Exception e) {
-                        throw new RuntimeException(e);
-                    }
+                    try { phonesTable.setItems(FXCollections.observableArrayList(App.getInstance().bus().getPhoneService().getAll(ClientUser.get()))); } catch (Exception e) { throw new RuntimeException(e); }
                 });
                 Platform.runLater(() -> {
-                    try {
-                        osTable.setItems(FXCollections.observableArrayList(App.getInstance().bus().getOSystemService().getAll(ClientUser.get())));
-                    } catch (SQLException e) {
-                        throw new RuntimeException(e);
-                    } catch (Exception e) {
-                        throw new RuntimeException(e);
-                    }
+                    try { osTable.setItems(FXCollections.observableArrayList(App.getInstance().bus().getOSystemService().getAll(ClientUser.get()))); } catch (Exception e) { throw new RuntimeException(e); }
                 });
             } catch (Exception e) { handleError(e); }
         });
@@ -156,7 +193,6 @@ public class DictionariesTabController extends BaseTabController {
         });
     }
 
-    // === Телефоны ===
     @FXML private void onAddPhone() {
         Dialog<Phone> d = new Dialog<>();
         d.setTitle("Новый телефон");
@@ -226,9 +262,6 @@ public class DictionariesTabController extends BaseTabController {
         return phone;
     }
 
-    @FXML private TableView<OSystem> osTable;
-    @FXML private TableColumn<OSystem, String> colOsName;
-
     @FXML private void onAddOs() {
         TextInputDialog d = new TextInputDialog();
         d.setHeaderText("Новая ОС");
@@ -242,7 +275,6 @@ public class DictionariesTabController extends BaseTabController {
             } catch (Exception e) { handleError(e); }
         }));
     }
-
     @FXML private void onEditOs() {
         OSystem os = osTable.getSelectionModel().getSelectedItem();
         if (os == null) { showError("Выберите ОС"); return; }
@@ -257,7 +289,6 @@ public class DictionariesTabController extends BaseTabController {
             } catch (Exception e) { handleError(e); }
         }));
     }
-
     @FXML private void onDeleteOs() {
         OSystem os = osTable.getSelectionModel().getSelectedItem();
         if (os == null) { showError("Выберите ОС"); return; }

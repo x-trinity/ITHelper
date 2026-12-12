@@ -14,7 +14,7 @@ import java.util.Optional;
 
 public class HttpApiClient {
     protected final HttpClient client;
-    protected final String baseUrl;
+    protected String baseUrl;
     protected final ObjectMapper mapper;
     private static final Object REFRESH_LOCK = new Object();
     private static AuthClientService authService;
@@ -23,6 +23,10 @@ public class HttpApiClient {
         this.client = client;
         this.baseUrl = baseUrl;
         this.mapper = mapper;
+    }
+
+    public void setBaseUrl(String baseUrl) {
+        this.baseUrl = baseUrl;
     }
 
     public static void setAuthService(AuthClientService service) {
@@ -40,20 +44,24 @@ public class HttpApiClient {
         return builder;
     }
 
-    private boolean tryRefresh() {
+    private boolean tryRefresh () {
         synchronized (REFRESH_LOCK) {
             if (authService == null) return false;
             try {
                 AuthResponse ar = authService.refresh();
                 if (ar.status == 1) {
                     AuthTokenStore.updateAccessToken(ar.accessToken);
-                    AuthTokenStore.setTokens(ar.accessToken, ar.refreshToken,
+                    AuthTokenStore.setTokens(
+                            ar.accessToken,
+                            ar.refreshToken,
                             ar.user != null ? ar.user.username : AuthTokenStore.getCurrentUsername(),
-                            ar.user != null ? ar.user.role : AuthTokenStore.getCurrentRole());
+                            ar.user != null ? ar.user.role : AuthTokenStore.getCurrentRole(),
+                            ar.user != null ? ar.user.roleDisplayName : AuthTokenStore.getCurrentRoleDisplayName(),
+                            ar.user != null && ar.user.permissions != null ? ar.user.permissions : AuthTokenStore.getCurrentPermissions()
+                    );
                     return true;
                 }
             } catch (Exception e) {
-                // refresh failed
             }
             return false;
         }

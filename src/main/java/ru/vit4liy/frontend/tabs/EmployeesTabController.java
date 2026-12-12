@@ -221,4 +221,10 @@ public class EmployeesTabController extends BaseTabController {
             }
         });
     }
+
+    @Override
+    public void clearData() {
+        data.clear();
+        clearDetails();
+    }
 }

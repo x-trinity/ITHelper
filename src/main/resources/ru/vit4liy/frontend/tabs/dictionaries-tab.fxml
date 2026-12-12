@@ -7,7 +7,7 @@
          xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
          fx:controller="ru.vit4liy.frontend.tabs.DictionariesTabController">
     <tabs>
-        <Tab text="Типы устройств">
+        <Tab fx:id="tabTypes" text="Типы устройств">
             <VBox spacing="10">
                 <padding><Insets top="10" right="10" bottom="10" left="10"/></padding>
                 <HBox spacing="10">
@@ -20,7 +20,7 @@
                 </TableView>
             </VBox>
         </Tab>
-        <Tab text="Марки устройств">
+        <Tab fx:id="tabMarks" text="Марки устройств">
             <VBox spacing="10">
                 <padding><Insets top="10" right="10" bottom="10" left="10"/></padding>
                 <HBox spacing="10">
@@ -36,7 +36,7 @@
                 </TableView>
             </VBox>
         </Tab>
-        <Tab text="Телефоны">
+        <Tab fx:id="tabPhones" text="Телефоны">
             <VBox spacing="10">
                 <padding><Insets top="10" right="10" bottom="10" left="10"/></padding>
                 <HBox spacing="10">
@@ -52,7 +52,7 @@
                 </TableView>
             </VBox>
         </Tab>
-        <Tab text="Операционные системы">
+        <Tab fx:id="tabOs" text="Операционные системы">
             <VBox spacing="10">
                 <padding><Insets top="10" right="10" bottom="10" left="10"/></padding>
                 <HBox spacing="10">

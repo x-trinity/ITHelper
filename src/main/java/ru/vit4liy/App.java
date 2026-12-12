@@ -61,12 +61,15 @@ public class App extends Application {
     @Override
     public void start(Stage stage) throws Exception {
         instance = this;
-        moduleLoader = new ApplicationModuleLoader(POOL, false, stage, getParameters(), CONFIG.getBoolean("server.localserver", true));
+        boolean serverMode = CONFIG.getBoolean("server.localserver", true);
+        moduleLoader = new ApplicationModuleLoader(POOL, false, stage, getParameters(), serverMode);
         moduleLoader.load();
         Log.out("Modules initializing...");
         try {
-            moduleLoader.getModule(Backend.class).run();
-            Thread.sleep(4000L);
+            if (serverMode) {
+                moduleLoader.getModule(Backend.class).run();
+                Thread.sleep(4000L);
+            }
             moduleLoader.initBusAndDeclarations();
             Thread.sleep(1000L);
             moduleLoader.getModule(DistributionModule.class).run();

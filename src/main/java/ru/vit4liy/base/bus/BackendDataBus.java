@@ -19,4 +19,7 @@ public interface BackendDataBus {
     UserBusService getUserService();
     SessionBusService getSessionService();
     <T extends Entity> GenericDatabaseBusService<T> getService(Class<?> clazz);
+
+    default void updateBaseUrl(String host, int port) {
+    }
 }

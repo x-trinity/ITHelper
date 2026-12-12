@@ -30,15 +30,14 @@ public class ApplicationModuleLoader extends ModuleLoader {
     }
 
     private void declaration(ExecutorService pool, Stage primaryStage, Application.Parameters parameters) {
-        if(serverMode){
-            try{
+        if (serverMode) {
+            try {
                 this.backend = new Backend(this, pool);
-            }catch (Exception e){
+            } catch (Exception e) {
                 Log.err("Backend initialize exception! " + e.getMessage());
                 throw new RuntimeException(e);
             }
-        }
-        else{
+        } else {
             Log.wrn("Application started by client-only mode. Initialized by web-client data bus.");
         }
         this.frontend = new Frontend(this, pool, primaryStage, parameters);
@@ -47,7 +46,7 @@ public class ApplicationModuleLoader extends ModuleLoader {
     @Override
     protected void loadStandardModules() {
         declaration(pool, primaryStage, parameters);
-        if(serverMode) modules.put(Backend.class, backend);
+        if (serverMode) modules.put(Backend.class, backend);
         modules.put(Frontend.class, frontend);
     }
 
@@ -59,13 +58,15 @@ public class ApplicationModuleLoader extends ModuleLoader {
         return frontend;
     }
 
-    public void initBusAndDeclarations(){
+    public void initBusAndDeclarations() {
         Log.out("Initializing data bus...");
-        if(serverMode){
+        if (serverMode) {
             bus = backend.getBackendModuleLoader().getDatabaseModule().getLocalDataBus();
-        }else{
-            bus = new WebBackendDataBus(App.getConfig().getString("server.remote.ip", "localhost"),
-                    App.getConfig().getInt("server.remote.port", 2701));
+        } else {
+            bus = new WebBackendDataBus(
+                    App.getConfig().getString("server.remote.host", "localhost"),
+                    App.getConfig().getInt("server.remote.port", 2301)
+            );
         }
         this.distributionModule = new DistributionModule(this, bus);
         modules.put(DistributionModule.class, distributionModule);

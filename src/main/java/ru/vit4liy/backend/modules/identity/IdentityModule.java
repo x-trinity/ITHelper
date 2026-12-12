@@ -34,20 +34,15 @@ public class IdentityModule extends Module {
             this.tokenModule = loader.getModule(TokenModule.class);
             PermissionModule permissionModule = loader.getModule(PermissionModule.class);
             this.permissionService = permissionModule.getPermissionService();
-
             DatabaseModule databaseModule = loader.getModule(DatabaseModule.class);
             waitForDatabaseReady(databaseModule);
-
             UserRepository userRepository = databaseModule.getUserRepository();
             SessionRepository sessionRepository = databaseModule.getSessionRepository();
-
             this.userService = new UserService(userRepository, permissionService);
             this.sessionService = new SessionService(this, sessionRepository, permissionService);
-
             LocalDataBus bus = databaseModule.getLocalDataBus();
             bus.setUserService(userService);
             bus.setSessionService(sessionService);
-
             adminInit();
             Log.out("Identity module initialized successfully!");
         } catch (Exception e) {
@@ -94,6 +89,10 @@ public class IdentityModule extends Module {
 
     public TokenModule getTokenModule() {
         return tokenModule;
+    }
+
+    public PermissionService getPermissionService() {
+        return permissionService;
     }
 
     @Override
