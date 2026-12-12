@@ -41,14 +41,13 @@ dependencies {
     implementation files('libs/web-lib-1.0.jar')
     implementation files('libs/perm-lib-1.3.1.jar')
     implementation files('libs/events-lib-1.1.jar')
-    implementation files('libs/JwtLib-1.1.jar')
+    implementation files('libs/xt-jwt-1.0.jar')
+    implementation files('libs/xt-crypto-1.1.jar')
 
     implementation("org.slf4j:slf4j-simple:2.0.13")
     implementation("io.javalin:javalin:6.7.0")
     implementation("com.fasterxml.jackson.core:jackson-databind:2.17.2")
     implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.2'
-    implementation 'com.auth0:java-jwt:4.4.0'
-    implementation 'at.favre.lib:bcrypt:0.10.2'
     runtimeOnly 'org.xerial:sqlite-jdbc:3.46.0.0'
 }
 

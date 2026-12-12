@@ -5,8 +5,8 @@ import io.javalin.http.Handler;
 import ru.vit4liy.backend.modules.identity.IdentityModule;
 import ru.vit4liy.backend.modules.token.TokenModule;
 import ru.vit4liy.base.model.user.User;
-import ru.vit4liy.jwt.JwtExtractException;
 import ru.vit4liy.perm.Permissible;
+import x.trinity.jwt.JwtExtractException;
 
 import java.sql.SQLException;
 import java.util.Map;

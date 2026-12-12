@@ -7,12 +7,13 @@ import ru.vit4liy.base.model.session.Session;
 import ru.vit4liy.base.model.user.Client;
 import ru.vit4liy.base.model.user.ClientUserPair;
 import ru.vit4liy.base.model.user.User;
-import ru.vit4liy.jwt.JwtBuildException;
 import ru.vit4liy.perm.MissingPermissionException;
 import ru.vit4liy.perm.Permissible;
 import ru.vit4liy.perm.PermissionService;
 import ru.vit4liy.rsc.repository.EntityRepository;
 import ru.vit4liy.rsc.service.EntityService;
+import x.trinity.jwt.JwtBuildException;
+
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
@@ -20,9 +21,12 @@ import java.util.Optional;
 public class SessionService extends EntityService<Session> implements SessionBusService {
     private final IdentityModule identityModule;
     private static final long ACCESS_TOKEN_TTL = 60 * 60 * 1000L;
+    private static final String JWT_SECRET = "INVC-SESSION-SECRET-2026";
+
     private final SessionRepository sessionRepository;
 
-    public SessionService(IdentityModule identityModule, EntityRepository<Session> entityRepository, PermissionService permissionService) {
+    public SessionService(IdentityModule identityModule, EntityRepository<Session> entityRepository,
+                          PermissionService permissionService) {
         super(entityRepository, permissionService);
         this.sessionRepository = (SessionRepository) entityRepository;
         this.identityModule = identityModule;
@@ -90,11 +94,9 @@ public class SessionService extends EntityService<Session> implements SessionBus
         }
         User user = identityModule.getUserService().findByUsernameInternal(username)
                 .orElseThrow(() -> new Exception("Wrong username or password!"));
-
         if (!ServiceHash.isMatch(password, user.getPasswordHash())) {
             throw new Exception("Wrong username or password!");
         }
-
         ClientUserPair pair = new ClientUserPair(deviceName, username);
         Optional<Session> existingSession = findByUsernameAndDevice(username, deviceName);
         Session session;
@@ -109,7 +111,9 @@ public class SessionService extends EntityService<Session> implements SessionBus
     }
 
     public String generateAccessToken(User user, Client client) throws JwtBuildException {
-        return identityModule.getTokenModule().getJwtManager().getToken(user, client, ACCESS_TOKEN_TTL);
+        return identityModule.getTokenModule()
+                .getJwtManager()
+                .getToken(user, client, JWT_SECRET, ACCESS_TOKEN_TTL);
     }
 
     public Session create(ClientUserPair pair) throws Exception {

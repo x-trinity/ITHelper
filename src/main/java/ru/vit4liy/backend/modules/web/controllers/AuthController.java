@@ -6,8 +6,8 @@ import ru.vit4liy.backend.modules.identity.IdentityModule;
 import ru.vit4liy.base.model.session.Session;
 import ru.vit4liy.base.model.user.Client;
 import ru.vit4liy.base.model.user.User;
-import ru.vit4liy.jwt.JwtBuildException;
-import ru.vit4liy.jwt.JwtExtractException;
+import x.trinity.jwt.JwtExtractException;
+
 import java.util.Map;
 
 public class AuthController extends ApiController {
