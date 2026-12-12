@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+<VBox spacing="10"
+      xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ru.vit4liy.frontend.tabs.SessionsTabController">
+    <padding><Insets top="10" right="15" bottom="10" left="15"/></padding>
+    <HBox spacing="10" alignment="CENTER_LEFT">
+        <Button text="Отозвать сессию" onAction="#onRevokeSession" styleClass="btn-danger"/>
+        <Button text="Обновить" onAction="#onReload"/>
+    </HBox>
+    <TableView fx:id="sessionsTable" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="colId" text="ID" prefWidth="80"/>
+            <TableColumn fx:id="colUsername" text="Пользователь" prefWidth="200"/>
+            <TableColumn fx:id="colDevice" text="Устройство" prefWidth="250"/>
+            <TableColumn fx:id="colRefreshToken" text="Refresh Token" prefWidth="300"/>
+        </columns>
+        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+    </TableView>
+</VBox>

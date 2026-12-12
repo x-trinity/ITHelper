@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+<VBox spacing="10"
+      xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="ru.vit4liy.frontend.tabs.UsersTabController">
+    <padding><Insets top="10" right="15" bottom="10" left="15"/></padding>
+    <HBox spacing="10" alignment="CENTER_LEFT">
+        <Button text="Добавить" onAction="#onAddUser" styleClass="btn-primary"/>
+        <Button text="Редактировать" onAction="#onEditUser"/>
+        <Button text="Обновить" onAction="#onReload"/>
+        <Button text="Удалить" onAction="#onDeleteUser" styleClass="btn-danger"/>
+    </HBox>
+    <TableView fx:id="usersTable" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="colId" text="ID" prefWidth="80"/>
+            <TableColumn fx:id="colUsername" text="Логин" prefWidth="250"/>
+            <TableColumn fx:id="colRole" text="Роль" prefWidth="200"/>
+        </columns>
+        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+    </TableView>
+</VBox>

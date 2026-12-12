@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-
 <VBox prefHeight="650.0" prefWidth="1100.0"
       stylesheets="@main.css"
       xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="ru.vit4liy.frontend.MainController">
-
   <MenuBar VBox.vgrow="NEVER">
     <menus>
       <Menu mnemonicParsing="false" text="Данные">
@@ -26,7 +23,6 @@
       </Menu>
     </menus>
   </MenuBar>
-
   <TabPane fx:id="tabPane" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
     <tabs>
       <Tab fx:id="locationsTab" text="Расположения">
@@ -43,6 +39,12 @@
       </Tab>
       <Tab fx:id="dataEntryTab" text="Ввод данных">
         <fx:include fx:id="dataEntry" source="tabs/data-entry-view.fxml"/>
+      </Tab>
+      <Tab fx:id="usersTab" text="Пользователи">
+        <fx:include fx:id="users" source="tabs/users-tab.fxml"/>
+      </Tab>
+      <Tab fx:id="sessionsTab" text="Сессии">
+        <fx:include fx:id="sessions" source="tabs/sessions-tab.fxml"/>
       </Tab>
     </tabs>
   </TabPane>

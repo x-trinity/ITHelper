@@ -1,25 +1,29 @@
 package ru.vit4liy.base.model.device.system;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import ru.vit4liy.base.bus.ObjectEntity;
 import ru.vit4liy.base.bus.services.OSystemBusService;
 import ru.vit4liy.base.distribution.PrimaryId;
 import ru.vit4liy.base.distribution.UniqueValueIdentifier;
 import ru.vit4liy.rsc.entity.DatabaseEntity;
-
 import java.util.Objects;
 
-@ObjectEntity(serviceInterface=OSystemBusService.class)
+@ObjectEntity(serviceInterface = OSystemBusService.class)
 public class OSystem implements DatabaseEntity {
     @PrimaryId private long id;
     @UniqueValueIdentifier private String displayName;
 
-    @Override
+    @JsonIgnore
     public Long getId() {
         return id;
     }
 
     @Override
     public void setId(Long id) {
+        this.id = id;
+    }
+
+    public void setId(long id) {
         this.id = id;
     }
 

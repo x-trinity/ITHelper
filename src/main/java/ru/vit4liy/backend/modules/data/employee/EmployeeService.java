@@ -10,6 +10,7 @@ import ru.vit4liy.rsc.service.EntityService;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class EmployeeService extends EntityService<Employee> implements EmployeeBusService {
     private final EmployeeRepository employeeRepository;
@@ -19,11 +20,43 @@ public class EmployeeService extends EntityService<Employee> implements Employee
         this.employeeRepository = employeeRepository;
     }
 
-    public List<Employee> getEmployeesByStatus(Permissible executor, int status) throws SQLException {
+    @Override
+    public long create(Permissible executor, Employee entity) throws SQLException, MissingPermissionException {
+        requirePermissions(executor, "employee.create");
+        return super.create(executor, entity);
+    }
+
+    @Override
+    public Optional<Employee> getById(Permissible executor, long id) throws SQLException, MissingPermissionException {
+        requirePermissions(executor, "employee.read");
+        return super.getById(executor, id);
+    }
+
+    @Override
+    public boolean update(Permissible executor, Employee entity) throws SQLException, MissingPermissionException {
+        requirePermissions(executor, "employee.update");
+        return super.update(executor, entity);
+    }
+
+    @Override
+    public boolean delete(Permissible executor, long id) throws SQLException, MissingPermissionException {
+        requirePermissions(executor, "employee.delete");
+        return super.delete(executor, id);
+    }
+
+    @Override
+    public List<Employee> getAll(Permissible executor) throws SQLException, MissingPermissionException {
+        requirePermissions(executor, "employee.read");
+        return super.getAll(executor);
+    }
+
+    public List<Employee> getEmployeesByStatus(Permissible executor, int status) throws SQLException, MissingPermissionException {
+        requirePermissions(executor, "employee.read");
         return employeeRepository.findByStatus(status);
     }
 
     public List<Employee> searchEmployeesBySurname(Permissible executor, String surnamePart) throws SQLException, MissingPermissionException {
+        requirePermissions(executor, "employee.read");
         if (surnamePart == null || surnamePart.trim().isEmpty()) {
             return getAll(executor);
         }
@@ -31,6 +64,7 @@ public class EmployeeService extends EntityService<Employee> implements Employee
     }
 
     public List<Employee> searchEmployeesByName(Permissible executor, String namePart) throws SQLException, MissingPermissionException {
+        requirePermissions(executor, "employee.read");
         if (namePart == null || namePart.trim().isEmpty()) {
             return getAll(executor);
         }
@@ -38,6 +72,7 @@ public class EmployeeService extends EntityService<Employee> implements Employee
     }
 
     public List<Employee> searchEmployeesByFullName(Permissible executor, String query) throws SQLException, MissingPermissionException {
+        requirePermissions(executor, "employee.read");
         if (query == null || query.trim().isEmpty()) {
             return getAll(executor);
         }

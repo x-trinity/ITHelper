@@ -2,25 +2,17 @@ package ru.vit4liy.backend.modules.data;
 
 import ru.vit4liy.App;
 import ru.vit4liy.backend.modules.data.device.DeviceRepository;
-import ru.vit4liy.backend.modules.data.device.DeviceService;
 import ru.vit4liy.backend.modules.data.employee.EmployeeRepository;
-import ru.vit4liy.backend.modules.data.employee.EmployeeService;
 import ru.vit4liy.backend.modules.data.intersections.deviceLocation.DeviceLocationRepository;
-import ru.vit4liy.backend.modules.data.intersections.deviceLocation.DeviceLocationService;
 import ru.vit4liy.backend.modules.data.intersections.employeeLocation.EmployeeLocationRepository;
-import ru.vit4liy.backend.modules.data.intersections.employeeLocation.EmployeeLocationService;
 import ru.vit4liy.backend.modules.data.intersections.locationPhone.LocationPhoneRepository;
-import ru.vit4liy.backend.modules.data.intersections.locationPhone.LocationPhoneService;
 import ru.vit4liy.backend.modules.data.location.LocationRepository;
-import ru.vit4liy.backend.modules.data.location.LocationService;
 import ru.vit4liy.backend.modules.data.os.OSystemRepository;
-import ru.vit4liy.backend.modules.data.os.OSystemService;
 import ru.vit4liy.backend.modules.data.phone.PhoneRepository;
-import ru.vit4liy.backend.modules.data.phone.PhoneService;
 import ru.vit4liy.backend.modules.data.type.TypeRepository;
-import ru.vit4liy.backend.modules.data.type.TypeService;
-import ru.vit4liy.backend.modules.data.typemark.TypeMarkService;
 import ru.vit4liy.backend.modules.data.typemark.TypeMarkRepository;
+import ru.vit4liy.backend.modules.identity.session.SessionRepository;
+import ru.vit4liy.backend.modules.identity.user.UserRepository;
 import ru.vit4liy.base.util.Log;
 import ru.vit4liy.modular.Module;
 import ru.vit4liy.modular.ModuleLoader;
@@ -28,13 +20,11 @@ import ru.vit4liy.modular.exception.ModuleInitializeException;
 import ru.vit4liy.modular.exception.ModuleShutdownException;
 import ru.vit4liy.perm.PermissionModule;
 import ru.vit4liy.rsc.DatabaseManager;
-
 import java.util.Set;
 
 public class DatabaseModule extends Module {
     private DatabaseManager databaseManager;
     private PermissionModule permissionModule;
-
     private DeviceRepository deviceRepository;
     private EmployeeRepository employeeRepository;
     private LocationRepository locationRepository;
@@ -45,9 +35,9 @@ public class DatabaseModule extends Module {
     private DeviceLocationRepository deviceLocationRepository;
     private EmployeeLocationRepository employeeLocationRepository;
     private LocationPhoneRepository locationPhoneRepository;
-
+    private UserRepository userRepository;
+    private SessionRepository sessionRepository;
     private LocalDataBus localDataBus;
-
     private final boolean isMySQL;
     private final String host;
     private final int port;
@@ -55,7 +45,7 @@ public class DatabaseModule extends Module {
     private final String username;
     private final String password;
 
-    public DatabaseModule(ModuleLoader loader, boolean isMySQL, String host, int port, String database, String username, String password){
+    public DatabaseModule(ModuleLoader loader, boolean isMySQL, String host, int port, String database, String username, String password) {
         super(loader);
         this.isMySQL = isMySQL;
         this.host = host;
@@ -73,9 +63,7 @@ public class DatabaseModule extends Module {
             throw new ModuleInitializeException("PermissionModule not found!");
         }
         Log.out("Permission module has been initialized!");
-
         this.databaseManager = new DatabaseManager(App.getLogger(), isMySQL, host, port, database, username, password);
-
         this.deviceRepository = new DeviceRepository(databaseManager);
         this.employeeRepository = new EmployeeRepository(databaseManager);
         this.locationRepository = new LocationRepository(databaseManager);
@@ -86,11 +74,10 @@ public class DatabaseModule extends Module {
         this.employeeLocationRepository = new EmployeeLocationRepository(databaseManager);
         this.locationPhoneRepository = new LocationPhoneRepository(databaseManager);
         this.oSystemRepository = new OSystemRepository(databaseManager);
-
+        this.userRepository = new UserRepository(databaseManager);
+        this.sessionRepository = new SessionRepository(databaseManager);
         Log.out("All repositories has been initialized!");
-
         databaseManager.startUp();
-
         this.localDataBus = new LocalDataBus(
                 permissionModule.getPermissionService(), databaseManager,
                 deviceRepository, employeeRepository,
@@ -98,13 +85,11 @@ public class DatabaseModule extends Module {
                 typeMarkRepository, deviceLocationRepository, employeeLocationRepository,
                 locationPhoneRepository, oSystemRepository
         );
-
         Log.out("All database services has been initialized!");
     }
 
     @Override
     public void shutdown() throws ModuleShutdownException {
-
     }
 
     @Override
@@ -125,7 +110,15 @@ public class DatabaseModule extends Module {
         return this.databaseManager.getConnection();
     }
 
-    public LocalDataBus getLocalDataBus() {
+    public synchronized LocalDataBus getLocalDataBus() {
         return localDataBus;
+    }
+
+    public synchronized UserRepository getUserRepository() {
+        return userRepository;
+    }
+
+    public synchronized SessionRepository getSessionRepository() {
+        return sessionRepository;
     }
 }

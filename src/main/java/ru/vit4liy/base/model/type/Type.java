@@ -1,14 +1,14 @@
 package ru.vit4liy.base.model.type;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import ru.vit4liy.base.bus.ObjectEntity;
 import ru.vit4liy.base.bus.services.TypeBusService;
 import ru.vit4liy.base.distribution.PrimaryId;
 import ru.vit4liy.base.distribution.UniqueValueIdentifier;
 import ru.vit4liy.rsc.entity.DatabaseEntity;
-
 import java.util.Objects;
 
-@ObjectEntity(serviceInterface= TypeBusService.class)
+@ObjectEntity(serviceInterface = TypeBusService.class)
 public class Type implements DatabaseEntity {
     @PrimaryId private long typeId;
     @UniqueValueIdentifier private String displayName;
@@ -23,10 +23,12 @@ public class Type implements DatabaseEntity {
     public Type() {
     }
 
+    @JsonIgnore
     public Long getId() {
         return typeId;
     }
 
+    @JsonIgnore
     @Override
     public void setId(Long aLong) {
         this.typeId = aLong;
@@ -50,6 +52,14 @@ public class Type implements DatabaseEntity {
 
     public void setCreatedAt(long createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public long getTypeId() {
+        return typeId;
+    }
+
+    public void setTypeId(long typeId) {
+        this.typeId = typeId;
     }
 
     @Override

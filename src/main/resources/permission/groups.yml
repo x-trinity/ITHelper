@@ -3,10 +3,21 @@ groups:
   default:
     name: "Пользователь"
     permissions:
-      - "*"
+      - "device.*"
+      - "employee.*"
+      - "device_location.*"
+      - "employee_location.*"
+      - "location_phone.*"
+      - "location.*"
+      - "os.*"
+      - "phone.*"
+      - "type.*"
+      - "typemark.*"
+      - "user.read"
   admin:
     name: "Администратор"
     inherits:
       - "default"
     permissions:
-      - "*"
+      - "user.*"
+      - "session.*"

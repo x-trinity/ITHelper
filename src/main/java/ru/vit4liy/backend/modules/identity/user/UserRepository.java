@@ -3,16 +3,15 @@ package ru.vit4liy.backend.modules.identity.user;
 import ru.vit4liy.base.model.user.User;
 import ru.vit4liy.rsc.DatabaseManager;
 import ru.vit4liy.rsc.repository.EntityRepository;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Optional;
 
-public class eUserRepository extends EntityRepository<User> {
-    public UserRepository(Class<User> clazz, DatabaseManager databaseManager) {
-        super(clazz, databaseManager);
+public class UserRepository extends EntityRepository<User> {
+    public UserRepository(DatabaseManager databaseManager) {
+        super(User.class, databaseManager);
     }
 
     @Override
@@ -21,7 +20,7 @@ public class eUserRepository extends EntityRepository<User> {
                 "id", "{primary}",
                 "username", "VARCHAR(32) UNIQUE NOT NULL",
                 "passwordHash", "VARCHAR(128) NOT NULL",
-                "role", "VARCHAR(16) NOT NULL",
+                "role", "VARCHAR(16) NOT NULL"
         };
     }
 
@@ -49,13 +48,18 @@ public class eUserRepository extends EntityRepository<User> {
 
     @Override
     protected String[] getCreateIndexesStatements() {
-        return new String[0];
+        return new String[]{
+                "CREATE INDEX idx_user_username ON User(username)"
+        };
     }
 
-    public Optional<User> findByUsername(String username) throws Exception{
-        try (Connection conn = db.getConnection(); PreparedStatement stmt = conn.prepareStatement("SELECT * FROM User WHERE username = ?")) {
+    public Optional<User> findByUsername(String username) throws SQLException {
+        try (Connection conn = db.getConnection();
+             PreparedStatement stmt = conn.prepareStatement("SELECT * FROM User WHERE username = ?")) {
             stmt.setString(1, username);
-            try (ResultSet rs = stmt.executeQuery()) { if (rs.next()) return Optional.of(map(rs)); }
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) return Optional.of(map(rs));
+            }
         }
         return Optional.empty();
     }

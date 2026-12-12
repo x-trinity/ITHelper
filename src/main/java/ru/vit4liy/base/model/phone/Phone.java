@@ -1,14 +1,14 @@
 package ru.vit4liy.base.model.phone;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import ru.vit4liy.base.bus.ObjectEntity;
 import ru.vit4liy.base.bus.services.PhoneBusService;
 import ru.vit4liy.base.distribution.PrimaryId;
 import ru.vit4liy.base.distribution.UniqueValueIdentifier;
 import ru.vit4liy.rsc.entity.DatabaseEntity;
-
 import java.util.Objects;
 
-@ObjectEntity(serviceInterface= PhoneBusService.class)
+@ObjectEntity(serviceInterface = PhoneBusService.class)
 public class Phone implements DatabaseEntity {
     @PrimaryId private long phoneId;
     @UniqueValueIdentifier private String corpPhoneNumber;
@@ -21,15 +21,18 @@ public class Phone implements DatabaseEntity {
         this.corpPhoneNumber = corpPhoneNumber;
         this.publicPhoneNumber = publicPhoneNumber;
         this.lastChecked = lastChecked;
+        this.ip = ip;
     }
 
     public Phone() {
     }
 
+    @JsonIgnore
     public Long getId() {
         return phoneId;
     }
 
+    @JsonIgnore
     @Override
     public void setId(Long aLong) {
         this.phoneId = aLong;
@@ -69,6 +72,14 @@ public class Phone implements DatabaseEntity {
 
     public void setIp(String ip) {
         this.ip = ip;
+    }
+
+    public long getPhoneId() {
+        return phoneId;
+    }
+
+    public void setPhoneId(long phoneId) {
+        this.phoneId = phoneId;
     }
 
     @Override

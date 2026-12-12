@@ -20,6 +20,9 @@ public class Session implements DatabaseEntity {
         this.refreshToken = refreshToken;
     }
 
+    public Session() {
+    }
+
     public Long getSessionId() {
         return sessionId;
     }

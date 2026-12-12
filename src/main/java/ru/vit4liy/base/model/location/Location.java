@@ -1,15 +1,15 @@
 package ru.vit4liy.base.model.location;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import ru.vit4liy.base.bus.ObjectEntity;
 import ru.vit4liy.base.bus.services.LocationBusService;
 import ru.vit4liy.base.distribution.ForeignId;
 import ru.vit4liy.base.distribution.PrimaryId;
 import ru.vit4liy.base.distribution.UniqueValueIdentifier;
 import ru.vit4liy.rsc.entity.DatabaseEntity;
-
 import java.util.Objects;
 
-@ObjectEntity(serviceInterface= LocationBusService.class)
+@ObjectEntity(serviceInterface = LocationBusService.class)
 public class Location implements DatabaseEntity {
     @PrimaryId private long locationId;
     private String key;
@@ -28,10 +28,12 @@ public class Location implements DatabaseEntity {
     public Location() {
     }
 
+    @JsonIgnore
     public Long getId() {
         return locationId;
     }
 
+    @JsonIgnore
     @Override
     public void setId(Long aLong) {
         this.locationId = aLong;

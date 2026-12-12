@@ -2,9 +2,9 @@ package ru.vit4liy.backend.modules.web.controllers;
 
 import io.javalin.Javalin;
 import io.javalin.http.Context;
-import ru.vit4liy.web.Controller;
 
-public class DatabaseController extends Controller {
+public class DatabaseController extends ApiController {
+
     public DatabaseController(Javalin app) {
         super(app);
     }
@@ -14,12 +14,17 @@ public class DatabaseController extends Controller {
         delete("removeAll", this::removeAll);
     }
 
-    private void removeAll(Context context) throws Exception{
-
-    }
-
     @Override
     protected String path() {
-        return "";
+        return "api/database";
+    }
+
+    private void removeAll(Context ctx) {
+        try {
+            bus().getDatabaseService().removeAll(executor());
+            sendOk(ctx, true);
+        } catch (Exception e) {
+            handleException(ctx, e);
+        }
     }
 }

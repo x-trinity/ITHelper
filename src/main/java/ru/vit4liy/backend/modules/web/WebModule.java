@@ -1,23 +1,19 @@
 package ru.vit4liy.backend.modules.web;
 
 import io.javalin.Javalin;
-import io.javalin.config.JavalinConfig;
-import org.eclipse.jetty.server.Server;
-import org.eclipse.jetty.server.ServerConnector;
 import ru.vit4liy.App;
+import ru.vit4liy.backend.modules.identity.IdentityModule;
 import ru.vit4liy.backend.modules.web.controllers.*;
 import ru.vit4liy.base.util.Log;
 import ru.vit4liy.modular.Module;
 import ru.vit4liy.modular.ModuleLoader;
 import ru.vit4liy.modular.exception.ModuleInitializeException;
 import ru.vit4liy.modular.exception.ModuleShutdownException;
-
 import java.util.Set;
 
 public class WebModule extends Module {
     private Javalin app;
-    private final static int WEB_PORT = App.getConfig().getInt("web.port", 2701);
-
+    private final static int WEB_PORT = App.getConfig().getInt("web.port", 2301);
     private DeviceController deviceController;
     private EmployeeController employeeController;
     private LocationController locationController;
@@ -25,6 +21,13 @@ public class WebModule extends Module {
     private PhoneController phoneController;
     private TypeController typeController;
     private TypeMarkController typeMarkController;
+    private DeviceLocationController deviceLocationController;
+    private EmployeeLocationController employeeLocationController;
+    private LocationPhonesController locationPhonesController;
+    private DatabaseController databaseController;
+    private AuthController authController;
+    private UserController userController;
+    private SessionController sessionController;
 
     public WebModule(ModuleLoader loader) {
         super(loader);
@@ -32,11 +35,22 @@ public class WebModule extends Module {
 
     @Override
     public void initialize() throws ModuleInitializeException {
-        Log.out("Starting backend web application...");
-        this.app = Javalin.create(this::serverInit).start();
-        Log.out("Backend web application started successfully!");
+        Log.out("Starting backend web application on port " + WEB_PORT + "...");
 
+        IdentityModule identityModule;
+        try {
+            identityModule = loader.getModule(IdentityModule.class);
+        } catch (ClassNotFoundException e) {
+            throw new ModuleInitializeException("IdentityModule not found!");
+        }
+
+        this.app = Javalin.create();
+        this.app.before(new JwtAuthMiddleware(identityModule));
+        this.app.start("0.0.0.0", WEB_PORT);
+
+        Log.out("Backend web application started successfully!");
         Log.out("Starting web controllers");
+
         this.deviceController = new DeviceController(app);
         this.employeeController = new EmployeeController(app);
         this.locationController = new LocationController(app);
@@ -44,22 +58,22 @@ public class WebModule extends Module {
         this.phoneController = new PhoneController(app);
         this.typeController = new TypeController(app);
         this.typeMarkController = new TypeMarkController(app);
+        this.deviceLocationController = new DeviceLocationController(app);
+        this.employeeLocationController = new EmployeeLocationController(app);
+        this.locationPhonesController = new LocationPhonesController(app);
+        this.databaseController = new DatabaseController(app);
+        this.authController = new AuthController(app, identityModule);
+        this.userController = new UserController(app);
+        this.sessionController = new SessionController(app);
+
         Log.out("All controllers has been started successfully!");
-    }
-
-    private void serverInit(JavalinConfig config){
-        Server server = new Server();
-        ServerConnector connector = new ServerConnector(server);
-
-        connector.setHost("127.0.0.1");
-        connector.setPort(WebModule.WEB_PORT);
-
-        server.addConnector(connector);
     }
 
     @Override
     public void shutdown() throws ModuleShutdownException {
-        this.app.stop();
+        if (this.app != null) {
+            this.app.stop();
+        }
     }
 
     @Override
@@ -72,31 +86,18 @@ public class WebModule extends Module {
         return Set.of();
     }
 
-    public DeviceController getDeviceController() {
-        return deviceController;
-    }
-
-    public EmployeeController getEmployeeController() {
-        return employeeController;
-    }
-
-    public LocationController getLocationController() {
-        return locationController;
-    }
-
-    public OSystemController getoSystemController() {
-        return oSystemController;
-    }
-
-    public PhoneController getPhoneController() {
-        return phoneController;
-    }
-
-    public TypeController getTypeController() {
-        return typeController;
-    }
-
-    public TypeMarkController getTypeMarkController() {
-        return typeMarkController;
-    }
+    public DeviceController getDeviceController() { return deviceController; }
+    public EmployeeController getEmployeeController() { return employeeController; }
+    public LocationController getLocationController() { return locationController; }
+    public OSystemController getoSystemController() { return oSystemController; }
+    public PhoneController getPhoneController() { return phoneController; }
+    public TypeController getTypeController() { return typeController; }
+    public TypeMarkController getTypeMarkController() { return typeMarkController; }
+    public DeviceLocationController getDeviceLocationController() { return deviceLocationController; }
+    public EmployeeLocationController getEmployeeLocationController() { return employeeLocationController; }
+    public LocationPhonesController getLocationPhonesController() { return locationPhonesController; }
+    public DatabaseController getDatabaseController() { return databaseController; }
+    public AuthController getAuthController() { return authController; }
+    public UserController getUserController() { return userController; }
+    public SessionController getSessionController() { return sessionController; }
 }

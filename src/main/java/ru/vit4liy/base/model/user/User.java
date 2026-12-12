@@ -1,19 +1,22 @@
 package ru.vit4liy.base.model.user;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import ru.vit4liy.base.ServiceHash;
 import ru.vit4liy.base.bus.ObjectEntity;
 import ru.vit4liy.base.bus.services.UserBusService;
 import ru.vit4liy.base.distribution.PrimaryId;
+import ru.vit4liy.jwt.JwtUser;
 import ru.vit4liy.rsc.entity.DatabaseEntity;
 
 @ObjectEntity(serviceInterface = UserBusService.class)
-public class User implements DatabaseEntity {
+public class User implements DatabaseEntity, JwtUser {
     @PrimaryId
     private Long userId;
     private String username;
     private String passwordHash;
     private String role;
+    private String plainPassword;
 
     public User(Long userId, String username, String passwordHash, String role) {
         this.userId = userId;
@@ -33,6 +36,7 @@ public class User implements DatabaseEntity {
         this.userId = userId;
     }
 
+    @Override
     public String getUsername() {
         return username;
     }
@@ -68,7 +72,18 @@ public class User implements DatabaseEntity {
         this.passwordHash = passwordHash;
     }
 
+    @JsonIgnore
     public void setPassword(String password) {
         this.passwordHash = ServiceHash.hash(password, ServiceHash.createSalt());
+    }
+
+    @JsonProperty("password")
+    public String getPlainPassword() {
+        return plainPassword;
+    }
+
+    @JsonProperty("password")
+    public void setPlainPassword(String plainPassword) {
+        this.plainPassword = plainPassword;
     }
 }

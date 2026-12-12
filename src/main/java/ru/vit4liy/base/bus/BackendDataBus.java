@@ -16,6 +16,7 @@ public interface BackendDataBus {
     TypeBusService getTypeService();
     TypeMarkBusService getTypeMarkService();
     DatabaseService getDatabaseService();
-
+    UserBusService getUserService();
+    SessionBusService getSessionService();
     <T extends Entity> GenericDatabaseBusService<T> getService(Class<?> clazz);
 }

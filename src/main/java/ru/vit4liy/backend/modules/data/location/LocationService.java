@@ -21,7 +21,32 @@ public class LocationService extends EntityService<Location> implements Location
     }
 
     @Override
+    public long create(Permissible executor, Location entity) throws SQLException, MissingPermissionException {
+        requirePermissions(executor, "location.create");
+        return super.create(executor, entity);
+    }
+
+    @Override
+    public Optional<Location> getById(Permissible executor, long id) throws SQLException, MissingPermissionException {
+        requirePermissions(executor, "location.read");
+        return super.getById(executor, id);
+    }
+
+    @Override
+    public boolean update(Permissible executor, Location entity) throws SQLException, MissingPermissionException {
+        requirePermissions(executor, "location.update");
+        return super.update(executor, entity);
+    }
+
+    @Override
+    public List<Location> getAll(Permissible executor) throws SQLException, MissingPermissionException {
+        requirePermissions(executor, "location.read");
+        return super.getAll(executor);
+    }
+
+    @Override
     public boolean delete(Permissible executor, long id) throws SQLException, MissingPermissionException {
+        requirePermissions(executor, "location.delete");
         List<Long> idsToDelete = new ArrayList<>();
         collectChildIds(executor, id, idsToDelete);
 
@@ -41,18 +66,21 @@ public class LocationService extends EntityService<Location> implements Location
         }
     }
 
-    public Optional<Location> getLocationByKey(Permissible executor, String key) throws SQLException {
+    public Optional<Location> getLocationByKey(Permissible executor, String key) throws SQLException, MissingPermissionException {
+        requirePermissions(executor, "location.read");
         return locationRepository.findByKey(key);
     }
 
     public List<Location> searchLocationsByDisplayName(Permissible executor, String displayNamePart) throws SQLException, MissingPermissionException {
+        requirePermissions(executor, "location.read");
         if (displayNamePart == null || displayNamePart.trim().isEmpty()) {
             return getAll(executor);
         }
         return locationRepository.findByDisplayNameContaining(displayNamePart.trim());
     }
 
-    public List<Location> getChildLocations(Permissible executor, Long parentId) throws SQLException {
+    public List<Location> getChildLocations(Permissible executor, Long parentId) throws SQLException, MissingPermissionException {
+        requirePermissions(executor, "location.child");
         return locationRepository.findByParentId(parentId);
     }
 }

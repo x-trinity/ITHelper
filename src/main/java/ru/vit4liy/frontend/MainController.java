@@ -17,19 +17,22 @@ import ru.vit4liy.it72h.lib.logger.output.OutputPreset;
 import java.io.File;
 
 public class MainController {
-
     @FXML private TabPane tabPane;
     @FXML private Tab locationsTab;
     @FXML private Tab devicesTab;
     @FXML private Tab employeesTab;
     @FXML private Tab dictionariesTab;
     @FXML private Tab dataEntryTab;
+    @FXML private Tab usersTab;
+    @FXML private Tab sessionsTab;
 
     @FXML private LocationsTabController locationsController;
     @FXML private DevicesTabController devicesController;
     @FXML private EmployeesTabController employeesController;
     @FXML private DictionariesTabController dictionariesController;
     @FXML private DataEntryController dataEntryController;
+    @FXML private UsersTabController usersController;
+    @FXML private SessionsTabController sessionsController;
 
     @FXML
     public void initialize() {
@@ -49,6 +52,8 @@ public class MainController {
         if (tab == employeesTab) return employeesController;
         if (tab == dictionariesTab) return dictionariesController;
         if (tab == dataEntryTab) return dataEntryController;
+        if (tab == usersTab) return usersController;
+        if (tab == sessionsTab) return sessionsController;
         return null;
     }
 
@@ -116,6 +121,8 @@ public class MainController {
         if (employeesController != null) employeesController.reload();
         if (dictionariesController != null) dictionariesController.reloadAll();
         if (dataEntryController != null) dataEntryController.loadInitialData();
+        if (usersController != null) usersController.reload();
+        if (sessionsController != null) sessionsController.reload();
     }
 
     @FXML

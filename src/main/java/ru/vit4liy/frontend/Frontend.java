@@ -8,9 +8,13 @@ import javafx.scene.image.Image;
 import javafx.stage.Stage;
 import ru.vit4liy.App;
 import ru.vit4liy.base.util.Log;
+import ru.vit4liy.frontend.data.web.services.http.AuthClientService;
+import ru.vit4liy.frontend.data.web.services.http.HttpApiClient;
 import ru.vit4liy.frontend.dialogs.ImportFileDialog;
+import ru.vit4liy.frontend.dialogs.LoginDialog;
 import ru.vit4liy.frontend.util.AlertUtil;
 import ru.vit4liy.frontend.util.ApplicationFeatures;
+import ru.vit4liy.frontend.util.AuthTokenStore;
 import ru.vit4liy.frontend.util.ClientUser;
 import ru.vit4liy.modular.Module;
 import ru.vit4liy.modular.ModuleLoader;
@@ -21,17 +25,16 @@ import java.io.*;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 
 public class Frontend extends Module {
     private final static String TITLE = "ITHelper Beta, версия 0.16 — Инструмент сисадмина";
-
     private final ExecutorService pool;
     private MainController mainController;
     private final Stage primaryStage;
     private final Application.Parameters parameters;
-
     private static final int SINGLE_INSTANCE_PORT = 45678;
     private static ServerSocket serverSocket;
 
@@ -45,7 +48,6 @@ public class Frontend extends Module {
     @Override
     public void initialize() throws ModuleInitializeException {
         Log.out("Frontend initializing...");
-        //singleton window
         try {
             serverSocket = new ServerSocket(SINGLE_INSTANCE_PORT);
             startSingleInstanceListener();
@@ -55,15 +57,13 @@ public class Frontend extends Module {
             return;
         }
 
-        //stage
         var fxmlLocation = App.class.getResource("/ru/vit4liy/frontend/main-view.fxml");
         if (fxmlLocation == null) {
             Log.err("Can't find main-view.fxml!");
             throw new IllegalStateException("Can't find main-view.fxml!");
         }
-
         FXMLLoader fxmlLoader = new FXMLLoader(fxmlLocation);
-        Scene scene = null;
+        Scene scene;
         try {
             scene = new Scene(fxmlLoader.load(), 1100, 650);
         } catch (IOException e) {
@@ -72,29 +72,35 @@ public class Frontend extends Module {
         Log.out("Scene loaded successfully!");
 
         String theme = App.getConfig().getString("theme", "light");
-        Log.out("Загружена тема из config.yml: " + theme);
-
         if ("dark".equalsIgnoreCase(theme)) {
             scene.getRoot().getStyleClass().add("dark");
-            Log.out("Применена тёмная тема");
         } else {
             scene.getRoot().getStyleClass().remove("dark");
-            Log.out("Применена светлая тема");
         }
-
         this.mainController = fxmlLoader.getController();
-        Log.out("Controller loaded successfully!");
-
         scene.getStylesheets().add(App.class.getResource("/ru/vit4liy/frontend/main.css").toExternalForm());
-
         primaryStage.setTitle(TITLE);
         primaryStage.setScene(scene);
-
         Image icon = new Image(Objects.requireNonNull(App.class.getResourceAsStream("/invc.png")));
         if (icon != null) {
             primaryStage.getIcons().add(icon);
         } else {
             Log.wrn("Icon file not found!");
+        }
+
+        if (!AuthTokenStore.isLoggedIn()) {
+            AuthClientService authClient = buildAuthClient();
+            HttpApiClient.setAuthService(authClient);
+
+            LoginDialog loginDialog = new LoginDialog(authClient);
+            loginDialog.initOwner(primaryStage);
+            Optional<Boolean> result = loginDialog.showAndWait();
+            if (result.isEmpty() || !result.get()) {
+                Log.out("Login cancelled. Exiting.");
+                Platform.exit();
+                return;
+            }
+            Log.out("User logged in: " + AuthTokenStore.getCurrentUsername() + " (" + AuthTokenStore.getCurrentRole() + ")");
         }
 
         primaryStage.show();
@@ -105,8 +111,15 @@ public class Frontend extends Module {
             String filePath = args.get(0);
             Platform.runLater(() -> showImportDialog(filePath));
         }
-
         Log.out("✅ Frontend initialized successfully!");
+    }
+
+    private AuthClientService buildAuthClient() {
+        boolean local = App.getConfig().getBoolean("server.localserver", true);
+        String host = local ? "localhost" : App.getConfig().getString("server.remote.host", "localhost");
+        int port = App.getConfig().getInt("web.port", 2301);
+        String baseUrl = "http://" + host + ":" + port;
+        return new AuthClientService(java.net.http.HttpClient.newHttpClient(), baseUrl, App.getObjectMapper());
     }
 
     public void refreshData() {
@@ -118,6 +131,22 @@ public class Frontend extends Module {
     @Override
     public void shutdown() throws ModuleShutdownException {
         Log.out("Frontend shutting down...");
+        try {
+            if (serverSocket != null && !serverSocket.isClosed()) {
+                serverSocket.close();
+            }
+        } catch (IOException e) {
+            Log.wrn("Single instance socket close error: " + e.getMessage());
+        }
+        try {
+            if (AuthTokenStore.isLoggedIn()) {
+                AuthClientService authClient = buildAuthClient();
+                authClient.logout();
+            }
+        } catch (Exception e) {
+            Log.wrn("Logout error: " + e.getMessage());
+        }
+        AuthTokenStore.clear();
     }
 
     @Override
@@ -130,7 +159,6 @@ public class Frontend extends Module {
         return Set.of();
     }
 
-    //create singleton window
     private void startSingleInstanceListener() {
         Log.out("Started single instance listener on port %d".formatted(SINGLE_INSTANCE_PORT));
         Thread listener = new Thread(() -> {
@@ -142,7 +170,6 @@ public class Frontend extends Module {
                     String filePath = reader.readLine();
                     Log.out("Start reading new ITH-file: %s".formatted(filePath));
                     client.close();
-
                     if (filePath != null && !filePath.isBlank()) {
                         final String path = filePath;
                         Platform.runLater(() -> {
@@ -161,12 +188,10 @@ public class Frontend extends Module {
         listener.start();
     }
 
-    //send data from executed file to instance
     private void sendFilePathToRunningInstance() {
         Log.out("Application already launched! Sending data to main instance!");
         var args = parameters.getRaw();
         if (args.isEmpty()) return;
-
         try (Socket socket = new Socket("localhost", SINGLE_INSTANCE_PORT);
              PrintWriter writer = new PrintWriter(
                      new OutputStreamWriter(socket.getOutputStream(), "UTF-8"), true)) {
@@ -189,7 +214,6 @@ public class Frontend extends Module {
                         Platform.runLater(() -> AlertUtil.error("Ошибка", "Файл не найден: " + filePath));
                         return;
                     }
-
                     switch (action) {
                         case OVERWRITE -> App.getInstance()
                                 .getModuleLoader()
@@ -202,10 +226,8 @@ public class Frontend extends Module {
                                 .getImportService()
                                 .importAll(ClientUser.get(), file, false);
                     }
-
                     Platform.runLater(() -> {
                         AlertUtil.info("Успех", "Данные успешно импортированы из файла:\n" + file.getName());
-
                         refreshData();
                     });
                 } catch (Exception e) {

@@ -1,5 +1,6 @@
 package ru.vit4liy.base.model.typemark;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import ru.vit4liy.base.bus.ObjectEntity;
 import ru.vit4liy.base.bus.services.TypeMarkBusService;
 import ru.vit4liy.base.distribution.ForeignId;
@@ -7,10 +8,9 @@ import ru.vit4liy.base.distribution.PrimaryId;
 import ru.vit4liy.base.distribution.UniqueValueIdentifier;
 import ru.vit4liy.base.model.type.Type;
 import ru.vit4liy.rsc.entity.DatabaseEntity;
-
 import java.util.Objects;
 
-@ObjectEntity(serviceInterface=TypeMarkBusService.class)
+@ObjectEntity(serviceInterface = TypeMarkBusService.class)
 public class TypeMark implements DatabaseEntity {
     @PrimaryId private long typeMarkId;
     @ForeignId(foreignClass = Type.class) private long typeId;
@@ -27,10 +27,12 @@ public class TypeMark implements DatabaseEntity {
     public TypeMark() {
     }
 
+    @JsonIgnore
     public Long getId() {
         return typeMarkId;
     }
 
+    @JsonIgnore
     @Override
     public void setId(Long aLong) {
         this.typeMarkId = aLong;
@@ -62,6 +64,14 @@ public class TypeMark implements DatabaseEntity {
 
     public void setCreatedAt(long createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public long getTypeMarkId() {
+        return typeMarkId;
+    }
+
+    public void setTypeMarkId(long typeMarkId) {
+        this.typeMarkId = typeMarkId;
     }
 
     @Override

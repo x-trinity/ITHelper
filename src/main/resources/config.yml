@@ -1,11 +1,11 @@
 server:
   localserver: true
-  remote: #works only when *localserver* turn false
+  remote:
     host: "localhost"
-    port: 1551
+    port: 2301
 
 database:
-  type: SQLite #MySQL
+  type: SQLite
   host: localhost
   port: 3306
   name: database
@@ -13,9 +13,12 @@ database:
   pass: 12345
 
 web:
-  port: 2701
-debug: false
+  port: 2301
 
+admin:
+  password: "admin123"
+
+debug: false
 theme: "light"
 
-version: 3
+version: 4

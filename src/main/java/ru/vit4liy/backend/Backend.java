@@ -1,6 +1,7 @@
 package ru.vit4liy.backend;
 
 import ru.vit4liy.backend.modules.BackendModuleLoader;
+import ru.vit4liy.backend.modules.web.WebModule;
 import ru.vit4liy.base.util.Log;
 import ru.vit4liy.modular.Module;
 import ru.vit4liy.modular.ModuleLoader;
@@ -31,6 +32,15 @@ public class Backend extends Module {
 
     @Override
     public void shutdown() throws ModuleShutdownException {
+        try {
+            WebModule webModule = backendModuleLoader.getWebModule();
+            if (webModule != null) {
+                webModule.shutdown();
+                Log.out("Web server stopped");
+            }
+        } catch (Exception e) {
+            Log.err("Web module shutdown error: " + e.getMessage());
+        }
         backendModuleLoader.stopModules();
     }
 

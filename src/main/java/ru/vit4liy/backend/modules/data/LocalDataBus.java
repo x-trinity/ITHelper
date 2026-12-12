@@ -49,6 +49,8 @@ public class LocalDataBus implements BackendDataBus {
     private final TypeBusService typeService;
     private final TypeMarkBusService typeMarkService;
     private final DatabaseService databaseService;
+    private UserBusService userService;
+    private SessionBusService sessionService;
 
     public LocalDataBus(
             PermissionService permissionService,
@@ -77,86 +79,62 @@ public class LocalDataBus implements BackendDataBus {
         this.databaseService = new DatabaseBackendService(databaseManager, permissionService);
     }
 
-    @Override
-    public DeviceBusService getDeviceService() {
-        return deviceService;
+    public void setUserService(UserBusService userService) {
+        this.userService = userService;
+    }
+
+    public void setSessionService(SessionBusService sessionService) {
+        this.sessionService = sessionService;
     }
 
     @Override
-    public DeviceLocationBusService getDeviceLocationService() {
-        return deviceLocationService;
+    public DeviceBusService getDeviceService() { return deviceService; }
+    @Override
+    public DeviceLocationBusService getDeviceLocationService() { return deviceLocationService; }
+    @Override
+    public EmployeeBusService getEmployeeService() { return employeeService; }
+    @Override
+    public EmployeeLocationBusService getEmployeeLocationService() { return employeeLocationService; }
+    @Override
+    public LocationBusService getLocationService() { return locationService; }
+    @Override
+    public LocationPhoneBusService getLocationPhoneService() { return locationPhoneService; }
+    @Override
+    public OSystemBusService getOSystemService() { return oSystemService; }
+    @Override
+    public PhoneBusService getPhoneService() { return phoneService; }
+    @Override
+    public TypeBusService getTypeService() { return typeService; }
+    @Override
+    public TypeMarkBusService getTypeMarkService() { return typeMarkService; }
+    @Override
+    public DatabaseService getDatabaseService() { return databaseService; }
+
+    @Override
+    public UserBusService getUserService() {
+        if (userService == null) throw new IllegalStateException("UserService is not initialized yet. IdentityModule must be loaded first.");
+        return userService;
     }
 
     @Override
-    public EmployeeBusService getEmployeeService() {
-        return employeeService;
-    }
-
-    @Override
-    public EmployeeLocationBusService getEmployeeLocationService() {
-        return employeeLocationService;
-    }
-
-    @Override
-    public LocationBusService getLocationService() {
-        return locationService;
-    }
-
-    @Override
-    public LocationPhoneBusService getLocationPhoneService() {
-        return locationPhoneService;
-    }
-
-    @Override
-    public OSystemBusService getOSystemService() {
-        return oSystemService;
-    }
-
-    @Override
-    public PhoneBusService getPhoneService() {
-        return phoneService;
-    }
-
-    @Override
-    public TypeBusService getTypeService() {
-        return typeService;
-    }
-
-    @Override
-    public TypeMarkBusService getTypeMarkService() {
-        return typeMarkService;
-    }
-
-    @Override
-    public DatabaseService getDatabaseService() {
-        return databaseService;
+    public SessionBusService getSessionService() {
+        if (sessionService == null) throw new IllegalStateException("SessionService is not initialized yet. IdentityModule must be loaded first.");
+        return sessionService;
     }
 
     @Override
     @SuppressWarnings("unchecked")
     public <T extends Entity> GenericDatabaseBusService<T> getService(Class<?> clazz) {
-        if (clazz == Device.class) {
-            return (GenericDatabaseBusService<T>) getDeviceService();
-        } else if (clazz == Location.class) {
-            return (GenericDatabaseBusService<T>) getLocationService();
-        } else if (clazz == Type.class) {
-            return (GenericDatabaseBusService<T>) getTypeService();
-        } else if (clazz == TypeMark.class) {
-            return (GenericDatabaseBusService<T>) getTypeMarkService();
-        } else if (clazz == OSystem.class) {
-            return (GenericDatabaseBusService<T>) getOSystemService();
-        } else if (clazz == Employee.class) {
-            return (GenericDatabaseBusService<T>) getEmployeeService();
-        } else if (clazz == Phone.class) {
-            return (GenericDatabaseBusService<T>) getPhoneService();
-        } else if (clazz == DeviceLocation.class) {
-            return (GenericDatabaseBusService<T>) getDeviceLocationService();
-        } else if (clazz == EmployeeLocation.class) {
-            return (GenericDatabaseBusService<T>) getEmployeeLocationService();
-        } else if (clazz == LocationPhone.class) {
-            return (GenericDatabaseBusService<T>) getLocationPhoneService();
-        }
-
+        if (clazz == Device.class) return (GenericDatabaseBusService<T>) getDeviceService();
+        else if (clazz == Location.class) return (GenericDatabaseBusService<T>) getLocationService();
+        else if (clazz == Type.class) return (GenericDatabaseBusService<T>) getTypeService();
+        else if (clazz == TypeMark.class) return (GenericDatabaseBusService<T>) getTypeMarkService();
+        else if (clazz == OSystem.class) return (GenericDatabaseBusService<T>) getOSystemService();
+        else if (clazz == Employee.class) return (GenericDatabaseBusService<T>) getEmployeeService();
+        else if (clazz == Phone.class) return (GenericDatabaseBusService<T>) getPhoneService();
+        else if (clazz == DeviceLocation.class) return (GenericDatabaseBusService<T>) getDeviceLocationService();
+        else if (clazz == EmployeeLocation.class) return (GenericDatabaseBusService<T>) getEmployeeLocationService();
+        else if (clazz == LocationPhone.class) return (GenericDatabaseBusService<T>) getLocationPhoneService();
         throw new IllegalArgumentException("Unknown or unsupported class: " + clazz.getName());
     }
 }

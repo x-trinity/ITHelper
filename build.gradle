@@ -47,6 +47,8 @@ dependencies {
     implementation("io.javalin:javalin:6.7.0")
     implementation("com.fasterxml.jackson.core:jackson-databind:2.17.2")
     implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.2'
+    implementation 'com.auth0:java-jwt:4.4.0'
+    implementation 'at.favre.lib:bcrypt:0.10.2'
     runtimeOnly 'org.xerial:sqlite-jdbc:3.46.0.0'
 }
 

@@ -2,15 +2,19 @@ package ru.vit4liy.frontend.util;
 
 import ru.vit4liy.perm.Permissible;
 
-public class ClientUser implements Permissible{
+public class ClientUser implements Permissible {
     private static Permissible clientUser;
 
-    public static Permissible get(){
-        return (clientUser == null ? clientUser = new ClientUser(): clientUser);
+    public static Permissible get() {
+        if (clientUser == null) {
+            clientUser = new ClientUser();
+        }
+        return clientUser;
     }
 
     @Override
     public String getGroupKey() {
-        return "default";
+        String role = AuthTokenStore.getCurrentRole();
+        return (role == null || role.isBlank()) ? "default" : role;
     }
 }
