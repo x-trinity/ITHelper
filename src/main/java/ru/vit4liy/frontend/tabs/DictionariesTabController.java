@@ -48,16 +48,6 @@ public class DictionariesTabController extends BaseTabController {
         if (tabPhones != null) subTabPermissionMap.put(tabPhones, "phone.tab");
         if (tabOs != null) subTabPermissionMap.put(tabOs, "os.tab");
 
-        System.out.println("[DictionariesTabController] subTabPermissionMap size: " + subTabPermissionMap.size());
-        System.out.println("[DictionariesTabController] tabTypes: " + tabTypes);
-        System.out.println("[DictionariesTabController] tabMarks: " + tabMarks);
-        System.out.println("[DictionariesTabController] tabPhones: " + tabPhones);
-        System.out.println("[DictionariesTabController] tabOs: " + tabOs);
-        System.out.println("[DictionariesTabController] dictTabPane: " + dictTabPane);
-        if (dictTabPane != null) {
-            System.out.println("[DictionariesTabController] dictTabPane tabs count: " + dictTabPane.getTabs().size());
-        }
-
         colTypeName.setCellValueFactory(cd -> new javafx.beans.property.SimpleStringProperty(cd.getValue().getDisplayName()));
         colMarkName.setCellValueFactory(cd -> new javafx.beans.property.SimpleStringProperty(cd.getValue().getDisplayName()));
         colMarkType.setCellValueFactory(cd -> {
@@ -85,29 +75,19 @@ public class DictionariesTabController extends BaseTabController {
     }
 
     public void applyPermissions() {
-        System.out.println("[DictionariesTabController.applyPermissions] called");
-        System.out.println("[DictionariesTabController.applyPermissions] subTabPermissionMap size: " + subTabPermissionMap.size());
-
         List<Tab> visibleTabs = new ArrayList<>();
         for (Map.Entry<Tab, String> entry : subTabPermissionMap.entrySet()) {
             Tab tab = entry.getKey();
             String permission = entry.getValue();
-            boolean hasPerm = AuthTokenStore.hasPermission(permission);
-            System.out.println("[DictionariesTabController.applyPermissions] tab=" + tab + ", permission=" + permission + ", hasPerm=" + hasPerm);
-            if (tab != null && hasPerm) {
+            if (tab != null && AuthTokenStore.hasPermission(permission)) {
                 visibleTabs.add(tab);
             }
         }
-
-        System.out.println("[DictionariesTabController.applyPermissions] visibleTabs count: " + visibleTabs.size());
-
         if (dictTabPane != null) {
             dictTabPane.getTabs().setAll(visibleTabs);
             if (!dictTabPane.getTabs().isEmpty() && dictTabPane.getSelectionModel().getSelectedItem() == null) {
                 dictTabPane.getSelectionModel().selectFirst();
             }
-        } else {
-            System.out.println("[DictionariesTabController.applyPermissions] dictTabPane is NULL!");
         }
     }
 

@@ -10,7 +10,6 @@ import ru.vit4liy.frontend.Frontend;
 import ru.vit4liy.frontend.data.web.WebBackendDataBus;
 import ru.vit4liy.it72h.lib.logger.output.Color;
 import ru.vit4liy.modular.ModuleLoader;
-
 import java.util.concurrent.ExecutorService;
 
 public class ApplicationModuleLoader extends ModuleLoader {
@@ -20,34 +19,26 @@ public class ApplicationModuleLoader extends ModuleLoader {
     private DistributionModule distributionModule;
     private final Stage primaryStage;
     private final Application.Parameters parameters;
-    private final boolean serverMode;
 
-    public ApplicationModuleLoader(ExecutorService pool, boolean pluginsIncluded, Stage primaryStage, Application.Parameters parameters, boolean serverMode) {
+    public ApplicationModuleLoader(ExecutorService pool, boolean pluginsIncluded, Stage primaryStage, Application.Parameters parameters) {
         super(pool, pluginsIncluded);
         this.primaryStage = primaryStage;
         this.parameters = parameters;
-        this.serverMode = serverMode;
     }
 
     private void declaration(ExecutorService pool, Stage primaryStage, Application.Parameters parameters) {
-        if (serverMode) {
-            try {
-                this.backend = new Backend(this, pool);
-            } catch (Exception e) {
-                Log.err("Backend initialize exception! " + e.getMessage());
-                throw new RuntimeException(e);
-            }
-        } else {
-            Log.wrn("Application started by client-only mode. Initialized by web-client data bus.");
-        }
         this.frontend = new Frontend(this, pool, primaryStage, parameters);
     }
 
     @Override
     protected void loadStandardModules() {
         declaration(pool, primaryStage, parameters);
-        if (serverMode) modules.put(Backend.class, backend);
         modules.put(Frontend.class, frontend);
+    }
+
+    public void addBackend(Backend backend) {
+        this.backend = backend;
+        modules.put(Backend.class, backend);
     }
 
     public Backend getBackend() {
@@ -58,19 +49,16 @@ public class ApplicationModuleLoader extends ModuleLoader {
         return frontend;
     }
 
-    public void initBusAndDeclarations() {
+    public void initBusAndDeclarations(String host, int port, boolean isLocal) {
         Log.out("Initializing data bus...");
-        if (serverMode) {
+        if (isLocal) {
             bus = backend.getBackendModuleLoader().getDatabaseModule().getLocalDataBus();
         } else {
-            bus = new WebBackendDataBus(
-                    App.getConfig().getString("server.remote.host", "localhost"),
-                    App.getConfig().getInt("server.remote.port", 2301)
-            );
+            bus = new WebBackendDataBus(host, port);
         }
         this.distributionModule = new DistributionModule(this, bus);
         modules.put(DistributionModule.class, distributionModule);
-        Log.out("Data bus initialized: " + (serverMode ? (Color.YELLOW + "Localserver") : (Color.PURPLE + "Remote")));
+        Log.out("Data bus initialized: " + (isLocal ? (Color.YELLOW + "Localserver") : (Color.PURPLE + "Remote")));
     }
 
     public BackendDataBus getBus() {

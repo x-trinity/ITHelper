@@ -55,8 +55,10 @@ public class LoginDialog extends Dialog<Boolean> {
 
         TextField tfUsername = new TextField();
         tfUsername.setPromptText("admin");
+
         PasswordField pfPassword = new PasswordField();
         pfPassword.setPromptText("Пароль");
+
         TextField tfDevice = new TextField(getDefaultDeviceName());
         tfDevice.setPromptText("Имя устройства");
 
@@ -89,6 +91,7 @@ public class LoginDialog extends Dialog<Boolean> {
 
         Button loginButton = (Button) getDialogPane().lookupButton(loginButtonType);
         loginButton.setDisable(true);
+
         tfUsername.textProperty().addListener((obs, old, newVal) -> validate(loginButton, tfUsername, pfPassword));
         pfPassword.textProperty().addListener((obs, old, newVal) -> validate(loginButton, tfUsername, pfPassword));
 
@@ -97,24 +100,26 @@ public class LoginDialog extends Dialog<Boolean> {
             String username = tfUsername.getText().trim();
             String password = pfPassword.getText();
             String device = tfDevice.getText().trim();
+
             if (username.isBlank() || password.isBlank()) {
                 AlertUtil.error("Ошибка", "Логин и пароль обязательны!");
                 return;
             }
+
             if (device.isBlank()) {
                 device = getDefaultDeviceName();
             }
 
             loginButton.setDisable(true);
             loginButton.setText("Вход...");
+
             String finalDevice = device;
             boolean finalIsLocal = cbLocalServer.isSelected();
-
             String host = finalIsLocal ? "localhost" : tfHost.getText().trim();
             int port;
             try {
                 port = finalIsLocal ? App.getConfig().getInt("web.port", 2301) : Integer.parseInt(tfPort.getText().trim());
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException ex) {
                 port = finalIsLocal ? App.getConfig().getInt("web.port", 2301) : defaultPort;
             }
 
@@ -122,43 +127,59 @@ public class LoginDialog extends Dialog<Boolean> {
             authService.setBaseUrl(newBaseUrl);
 
             int finalPort = port;
-            CompletableFuture.runAsync(() -> {
-                try {
-                    AuthResponse ar = authService.login(username, password, finalDevice);
-                    Platform.runLater(() -> {
-                        if (ar.status == 1) {
-                            App.getConfig().set("server.localserver", finalIsLocal);
-                            if (!finalIsLocal) {
-                                App.getConfig().set("server.remote.host", tfHost.getText().trim());
-                                App.getConfig().set("server.remote.port", finalPort);
-                            }
-                            try {
-                                App.getConfig().save();
-                            } catch (Exception ignored) {
-                            }
 
-                            AuthTokenStore.setTokens(
-                                    ar.accessToken,
-                                    ar.refreshToken,
-                                    ar.user != null ? ar.user.username : username,
-                                    ar.user != null ? ar.user.role : "default",
-                                    ar.user != null ? ar.user.roleDisplayName : "default",
-                                    ar.user != null ? ar.user.permissions : new ArrayList<>()
-                            );
-                            setResult(true);
-                        } else {
-                            AlertUtil.error("Ошибка входа", ar.error != null ? ar.error : "Неизвестная ошибка сервера");
+            if (finalIsLocal) {
+                ru.vit4liy.frontend.auth.LoginResultStore.set(
+                        true, finalIsLocal, host, finalPort,
+                        username, password, finalDevice
+                );
+                setResult(true);
+                close();
+            } else {
+                CompletableFuture.runAsync(() -> {
+                    try {
+                        AuthResponse ar = authService.login(username, password, finalDevice);
+                        Platform.runLater(() -> {
+                            if (ar.status == 1) {
+                                App.getConfig().set("server.localserver", finalIsLocal);
+                                if (!finalIsLocal) {
+                                    App.getConfig().set("server.remote.host", tfHost.getText().trim());
+                                    App.getConfig().set("server.remote.port", finalPort);
+                                }
+                                try {
+                                    App.getConfig().save();
+                                } catch (Exception ignored) {
+                                }
+
+                                AuthTokenStore.setTokens(
+                                        ar.accessToken,
+                                        ar.refreshToken,
+                                        ar.user != null ? ar.user.username : username,
+                                        ar.user != null ? ar.user.role : "default",
+                                        ar.user != null ? ar.user.roleDisplayName : "default",
+                                        ar.user != null ? ar.user.permissions : new ArrayList<>()
+                                );
+
+                                ru.vit4liy.frontend.auth.LoginResultStore.set(
+                                        true, finalIsLocal, host, finalPort,
+                                        username, password, finalDevice
+                                );
+                                setResult(true);
+                                close();
+                            } else {
+                                AlertUtil.error("Ошибка входа", ar.error != null ? ar.error : "Неизвестная ошибка сервера");
+                                resetLoginButton(loginButton, pfPassword);
+                            }
+                        });
+                    } catch (Exception e) {
+                        Platform.runLater(() -> {
+                            String msg = e.getMessage();
+                            AlertUtil.error("Ошибка входа", msg != null ? msg : "Сетевая ошибка или сервер недоступен");
                             resetLoginButton(loginButton, pfPassword);
-                        }
-                    });
-                } catch (Exception e) {
-                    Platform.runLater(() -> {
-                        String msg = e.getMessage();
-                        AlertUtil.error("Ошибка входа", "Не удалось подключиться к " + newBaseUrl + ".\n" + (msg != null ? msg : "Сервер недоступен или не запущен."));
-                        resetLoginButton(loginButton, pfPassword);
-                    });
-                }
-            });
+                        });
+                    }
+                });
+            }
         });
 
         setResultConverter(dialogButton -> dialogButton == ButtonType.CANCEL ? false : null);

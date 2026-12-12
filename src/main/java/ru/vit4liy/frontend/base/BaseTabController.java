@@ -3,6 +3,7 @@ package ru.vit4liy.frontend.base;
 import javafx.fxml.Initializable;
 import ru.vit4liy.frontend.util.AlertUtil;
 import ru.vit4liy.frontend.util.ApplicationFeatures;
+import ru.vit4liy.frontend.util.AuthTokenStore;
 
 public abstract class BaseTabController implements Initializable {
     protected abstract void onFirstLoad();
@@ -10,7 +11,7 @@ public abstract class BaseTabController implements Initializable {
     private boolean loaded = false;
 
     public final void handleTabSelected() {
-        if (!ru.vit4liy.frontend.util.AuthTokenStore.isLoggedIn()) {
+        if (!AuthTokenStore.isLoggedIn()) {
             return;
         }
         if (!loaded) {

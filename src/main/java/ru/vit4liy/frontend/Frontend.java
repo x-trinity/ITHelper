@@ -7,6 +7,7 @@ import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.stage.Stage;
 import ru.vit4liy.App;
+import ru.vit4liy.backend.Backend;
 import ru.vit4liy.base.util.Log;
 import ru.vit4liy.frontend.data.web.services.http.AuthClientService;
 import ru.vit4liy.frontend.data.web.services.http.HttpApiClient;
@@ -20,12 +21,23 @@ import ru.vit4liy.modular.Module;
 import ru.vit4liy.modular.ModuleLoader;
 import ru.vit4liy.modular.exception.ModuleInitializeException;
 import ru.vit4liy.modular.exception.ModuleShutdownException;
-import java.io.*;
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.PrintWriter;
+import java.lang.management.ManagementFactory;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 
 public class Frontend extends Module {
@@ -56,21 +68,43 @@ public class Frontend extends Module {
             return;
         }
 
+        CountDownLatch latch = new CountDownLatch(1);
+        final Exception[] initError = new Exception[1];
+
+        Platform.runLater(() -> {
+            try {
+                loadAndShowScene();
+            } catch (Exception e) {
+                initError[0] = e;
+            } finally {
+                latch.countDown();
+            }
+        });
+
+        try {
+            latch.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ModuleInitializeException("Frontend initialization interrupted");
+        }
+
+        if (initError[0] != null) {
+            throw new ModuleInitializeException("Frontend UI initialization failed: " + initError[0].getMessage());
+        }
+
+        Log.out("✅ Frontend initialized successfully!");
+    }
+
+    private void loadAndShowScene() throws IOException {
         var fxmlLocation = App.class.getResource("/ru/vit4liy/frontend/main-view.fxml");
         if (fxmlLocation == null) {
             Log.err("Can't find main-view.fxml!");
             throw new IllegalStateException("Can't find main-view.fxml!");
         }
-
         FXMLLoader fxmlLoader = new FXMLLoader(fxmlLocation);
-        Scene scene;
-        try {
-            scene = new Scene(fxmlLoader.load(), 1100, 650);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-
+        Scene scene = new Scene(fxmlLoader.load(), 1100, 650);
         Log.out("Scene loaded successfully!");
+
         String theme = App.getConfig().getString("theme", "light");
         if ("dark".equalsIgnoreCase(theme)) {
             scene.getRoot().getStyleClass().add("dark");
@@ -90,20 +124,6 @@ public class Frontend extends Module {
             Log.wrn("Icon file not found!");
         }
 
-        if (!AuthTokenStore.isLoggedIn()) {
-            AuthClientService authClient = buildAuthClient();
-            HttpApiClient.setAuthService(authClient);
-            LoginDialog loginDialog = new LoginDialog(authClient);
-            loginDialog.initOwner(primaryStage);
-            Optional<Boolean> result = loginDialog.showAndWait();
-            if (result.isEmpty() || !result.get()) {
-                Log.out("Login cancelled. Exiting.");
-                Platform.exit();
-                return;
-            }
-            Log.out("User logged in: " + AuthTokenStore.getCurrentUsername() + " (" + AuthTokenStore.getCurrentRoleDisplayName() + ")");
-        }
-
         if (this.mainController != null) {
             this.mainController.applyPermissions();
             this.mainController.updateUserInfo();
@@ -117,7 +137,6 @@ public class Frontend extends Module {
             String filePath = args.get(0);
             Platform.runLater(() -> showImportDialog(filePath));
         }
-        Log.out("✅ Frontend initialized successfully!");
     }
 
     private AuthClientService buildAuthClient() {
@@ -139,37 +158,88 @@ public class Frontend extends Module {
             mainController.clearAllData();
         }
         AuthTokenStore.clear();
-
+        LoginResultStoreClear();
         App.getPool().submit(() -> {
             try {
                 AuthClientService authClient = buildAuthClient();
+                HttpApiClient.setAuthService(authClient);
                 authClient.logout();
             } catch (Exception e) {
                 Log.wrn("Logout network error (ignored): " + e.getMessage());
             }
+            Platform.runLater(this::restartApplication);
         });
+    }
 
-        Platform.runLater(() -> {
-            primaryStage.hide();
+    private void LoginResultStoreClear() {
+        try {
+            ru.vit4liy.frontend.auth.LoginResultStore.clear();
+        } catch (Exception ignored) {
+        }
+    }
 
-            AuthClientService authClient = buildAuthClient();
-            HttpApiClient.setAuthService(authClient);
-            LoginDialog loginDialog = new LoginDialog(authClient);
-            loginDialog.initOwner(primaryStage);
-
-            Optional<Boolean> result = loginDialog.showAndWait();
-            if (result.isEmpty() || !result.get()) {
-                Platform.exit();
-            } else {
-                Log.out("User logged in again: " + AuthTokenStore.getCurrentUsername());
-                if (this.mainController != null) {
-                    this.mainController.applyPermissions();
-                    this.mainController.updateUserInfo();
-                    this.mainController.refreshAllTabs();
-                }
-                primaryStage.show();
+    private void restartApplication() {
+        try {
+            if (serverSocket != null && !serverSocket.isClosed()) {
+                serverSocket.close();
             }
-        });
+        } catch (IOException e) {
+            Log.wrn("Single instance socket close error: " + e.getMessage());
+        }
+        try {
+            Backend backend = App.getInstance().getModuleLoader().getBackend();
+            if (backend != null) {
+                backend.shutdown();
+            }
+        } catch (Exception e) {
+            Log.wrn("Backend shutdown before restart error: " + e.getMessage());
+        }
+
+        try {
+            String javaBin = Paths.get(System.getProperty("java.home"), "bin", "java").toString();
+            if (System.getProperty("os.name").toLowerCase().contains("win")) {
+                javaBin += ".exe";
+            }
+
+            List<String> command = new ArrayList<>();
+            command.add(javaBin);
+
+            List<String> jvmArgs = ManagementFactory.getRuntimeMXBean().getInputArguments();
+            for (String arg : jvmArgs) {
+                if (!arg.startsWith("-agentlib:jdwp") && !arg.startsWith("-javaagent:")) {
+                    command.add(arg);
+                }
+            }
+
+            String classpath = System.getProperty("java.class.path");
+            if (classpath != null && !classpath.isEmpty()) {
+                command.add("-cp");
+                command.add(classpath);
+            }
+
+            command.add("--module-path");
+            command.add(System.getProperty("javafx.module.path", System.getProperty("java.home") + "/lib"));
+            command.add("--add-modules");
+            command.add("javafx.controls,javafx.fxml,javafx.graphics");
+
+            command.add("ru.vit4liy.Launcher");
+
+            Log.out("Restart command: " + String.join(" ", command));
+
+            ProcessBuilder pb = new ProcessBuilder(command);
+            pb.inheritIO();
+            pb.directory(new File(System.getProperty("user.dir")));
+            Process process = pb.start();
+
+            Log.out("✅ New process started (PID: " + process.pid() + "), exiting current...");
+
+            Thread.sleep(2000);
+            System.exit(0);
+        } catch (Exception e) {
+            Log.err("Failed to restart application: " + e.getMessage());
+            e.printStackTrace();
+            AlertUtil.errorWithStack("Ошибка перезапуска", e);
+        }
     }
 
     @Override
@@ -209,7 +279,8 @@ public class Frontend extends Module {
             while (!serverSocket.isClosed()) {
                 try {
                     Socket client = serverSocket.accept();
-                    BufferedReader reader = new BufferedReader(new InputStreamReader(client.getInputStream(), "UTF-8"));
+                    BufferedReader reader = new BufferedReader(
+                            new InputStreamReader(client.getInputStream(), "UTF-8"));
                     String filePath = reader.readLine();
                     Log.out("Start reading new ITH-file: %s".formatted(filePath));
                     client.close();
@@ -236,7 +307,8 @@ public class Frontend extends Module {
         var args = parameters.getRaw();
         if (args.isEmpty()) return;
         try (Socket socket = new Socket("localhost", SINGLE_INSTANCE_PORT);
-             PrintWriter writer = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), "UTF-8"), true)) {
+             PrintWriter writer = new PrintWriter(
+                     new OutputStreamWriter(socket.getOutputStream(), "UTF-8"), true)) {
             writer.println(args.get(0));
         } catch (IOException e) {
             Log.err("Can't send data to main instance: " + e.getMessage());
@@ -257,8 +329,16 @@ public class Frontend extends Module {
                         return;
                     }
                     switch (action) {
-                        case OVERWRITE -> App.getInstance().getModuleLoader().getDistributionModule().getImportService().importAll(ClientUser.get(), file, true);
-                        case APPEND -> App.getInstance().getModuleLoader().getDistributionModule().getImportService().importAll(ClientUser.get(), file, false);
+                        case OVERWRITE -> App.getInstance()
+                                .getModuleLoader()
+                                .getDistributionModule()
+                                .getImportService()
+                                .importAll(ClientUser.get(), file, true);
+                        case APPEND -> App.getInstance()
+                                .getModuleLoader()
+                                .getDistributionModule()
+                                .getImportService()
+                                .importAll(ClientUser.get(), file, false);
                     }
                     Platform.runLater(() -> {
                         AlertUtil.info("Успех", "Данные успешно импортированы из файла:\n" + file.getName());

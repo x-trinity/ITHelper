@@ -6,6 +6,7 @@ import ru.vit4liy.backend.modules.identity.IdentityModule;
 import ru.vit4liy.base.model.session.Session;
 import ru.vit4liy.base.model.user.Client;
 import ru.vit4liy.base.model.user.User;
+import ru.vit4liy.it72h.lib.config.Config;
 import ru.vit4liy.perm.Permissible;
 import ru.vit4liy.perm.PermissionService;
 import x.trinity.jwt.JwtExtractException;

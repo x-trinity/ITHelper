@@ -3,20 +3,38 @@ package ru.vit4liy;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import javafx.application.Application;
+import javafx.application.Platform;
+import javafx.geometry.Insets;
+import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 import ru.vit4liy.backend.Backend;
+import ru.vit4liy.backend.modules.identity.IdentityModule;
 import ru.vit4liy.base.bus.BackendDataBus;
 import ru.vit4liy.base.distribution.DistributionModule;
 import ru.vit4liy.base.util.FileUtils;
 import ru.vit4liy.base.util.Log;
 import ru.vit4liy.frontend.Frontend;
+import ru.vit4liy.frontend.auth.LoginResultStore;
+import ru.vit4liy.frontend.data.web.services.http.AuthClientService;
+import ru.vit4liy.frontend.data.web.services.http.AuthResponse;
+import ru.vit4liy.frontend.data.web.services.http.HttpApiClient;
+import ru.vit4liy.frontend.dialogs.LoginDialog;
+import ru.vit4liy.frontend.util.AlertUtil;
+import ru.vit4liy.frontend.util.AuthTokenStore;
 import ru.vit4liy.it72h.lib.config.Config;
 import ru.vit4liy.it72h.lib.logger.log.FileTerminalLogger;
 import ru.vit4liy.it72h.lib.logger.log.Logger;
-
 import java.io.IOException;
+import java.net.Socket;
+import java.net.http.HttpClient;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -27,28 +45,15 @@ public class App extends Application {
     private static final ExecutorService POOL = Executors.newVirtualThreadPerTaskExecutor();
     private static final ObjectMapper objectMapper = new ObjectMapper()
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
     private static App instance;
     private ApplicationModuleLoader moduleLoader;
 
-    public static Config getConfig() {
-        return CONFIG;
-    }
-
-    public static Logger getLogger() {
-        return LOGGER;
-    }
-
-    public static App getInstance() {
-        return instance;
-    }
-
-    public ApplicationModuleLoader getModuleLoader() {
-        return moduleLoader;
-    }
-
-    public static ExecutorService getPool() {
-        return POOL;
-    }
+    public static Config getConfig() { return CONFIG; }
+    public static Logger getLogger() { return LOGGER; }
+    public static App getInstance() { return instance; }
+    public ApplicationModuleLoader getModuleLoader() { return moduleLoader; }
+    public static ExecutorService getPool() { return POOL; }
 
     public BackendDataBus bus() {
         if (moduleLoader == null) {
@@ -61,26 +66,158 @@ public class App extends Application {
     @Override
     public void start(Stage stage) throws Exception {
         instance = this;
-        boolean serverMode = CONFIG.getBoolean("server.localserver", true);
-        moduleLoader = new ApplicationModuleLoader(POOL, false, stage, getParameters(), serverMode);
+        moduleLoader = new ApplicationModuleLoader(POOL, false, stage, getParameters());
         moduleLoader.load();
-        Log.out("Modules initializing...");
-        try {
-            if (serverMode) {
-                moduleLoader.getModule(Backend.class).run();
-                Thread.sleep(4000L);
+
+        boolean isLocal = App.getConfig().getBoolean("server.localserver", true);
+        String host = isLocal ? "localhost" : App.getConfig().getString("server.remote.host", "localhost");
+        int port = isLocal ? App.getConfig().getInt("web.port", 2301) : App.getConfig().getInt("server.remote.port", 2301);
+        String baseUrl = "http://" + host + ":" + port;
+
+        AuthClientService authClient = new AuthClientService(
+                HttpClient.newHttpClient(), baseUrl, App.getObjectMapper());
+        HttpApiClient.setAuthService(authClient);
+
+        stage.setScene(new Scene(new StackPane()));
+
+        LoginDialog loginDialog = new LoginDialog(authClient);
+        loginDialog.initOwner(stage);
+
+        Stage loadingStage = new Stage();
+        loadingStage.initOwner(stage);
+        loadingStage.initStyle(StageStyle.UNDECORATED);
+        loadingStage.setTitle("Ожидание");
+
+        ProgressIndicator progress = new ProgressIndicator();
+        progress.setPrefSize(60, 60);
+        Label loadingLabel = new Label("Ожидание запуска...");
+        loadingLabel.setStyle("-fx-font-size: 16px;");
+
+        VBox loadingBox = new VBox(15, progress, loadingLabel);
+        loadingBox.setAlignment(javafx.geometry.Pos.CENTER);
+        loadingBox.setPadding(new Insets(30, 50, 30, 50));
+        loadingBox.setStyle("-fx-background-color: #f3f4f6; -fx-background-radius: 10;");
+
+        Scene loadingScene = new Scene(loadingBox);
+        loadingStage.setScene(loadingScene);
+        loadingStage.setResizable(false);
+
+        loginDialog.resultProperty().addListener((obs, oldVal, newVal) -> {
+            if (newVal != null && newVal) {
+                loginDialog.close();
+                loadingStage.show();
+
+                App.getPool().submit(() -> {
+                    try {
+                        Log.out("Modules initializing...");
+                        boolean isLocalServer = LoginResultStore.isLocalServer();
+                        String h = LoginResultStore.getHost();
+                        int p = LoginResultStore.getPort();
+
+                        if (isLocalServer) {
+                            Platform.runLater(() -> loadingLabel.setText("Запуск локального сервера..."));
+                            Backend backend = new Backend(moduleLoader, POOL);
+                            moduleLoader.addBackend(backend);
+                            moduleLoader.getModule(Backend.class).run();
+
+                            Platform.runLater(() -> loadingLabel.setText("Ожидание готовности сервера..."));
+                            waitForServerReady(h, p);
+
+                            Platform.runLater(() -> loadingLabel.setText("Ожидание инициализации IdentityModule..."));
+                            waitForIdentityReady(backend);
+
+                            Platform.runLater(() -> loadingLabel.setText("Авторизация..."));
+                            String localBaseUrl = "http://" + h + ":" + p;
+                            AuthClientService localAuthClient = new AuthClientService(
+                                    HttpClient.newHttpClient(), localBaseUrl, App.getObjectMapper());
+                            HttpApiClient.setAuthService(localAuthClient);
+
+                            AuthResponse ar = localAuthClient.login(
+                                    LoginResultStore.getUsername(),
+                                    LoginResultStore.getPassword(),
+                                    LoginResultStore.getDevice()
+                            );
+
+                            if (ar.status != 1) {
+                                throw new Exception(ar.error != null ? ar.error : "Ошибка авторизации");
+                            }
+
+                            AuthTokenStore.setTokens(
+                                    ar.accessToken,
+                                    ar.refreshToken,
+                                    ar.user != null ? ar.user.username : LoginResultStore.getUsername(),
+                                    ar.user != null ? ar.user.role : "default",
+                                    ar.user != null ? ar.user.roleDisplayName : "default",
+                                    ar.user != null && ar.user.permissions != null ? ar.user.permissions : new ArrayList<>()
+                            );
+                        }
+
+                        Platform.runLater(() -> loadingLabel.setText("Инициализация модулей..."));
+                        moduleLoader.initBusAndDeclarations(h, p, isLocalServer);
+                        Thread.sleep(1000L);
+
+                        Platform.runLater(() -> loadingLabel.setText("Запуск распределения данных..."));
+                        moduleLoader.getModule(DistributionModule.class).run();
+                        Thread.sleep(1000L);
+
+                        Platform.runLater(() -> loadingLabel.setText("Запуск интерфейса..."));
+                        moduleLoader.getModule(Frontend.class).run();
+
+                        Platform.runLater(() -> {
+                            loadingStage.close();
+                            stage.show();
+                        });
+                    } catch (Exception e) {
+                        Log.err("Can't initialize modules! " + e.getMessage());
+                        e.printStackTrace();
+                        Platform.runLater(() -> {
+                            loadingStage.close();
+                            boolean isLocalServer = LoginResultStore.isLocalServer();
+                            if (isLocalServer) {
+                                AlertUtil.error("Ошибка входа", e.getMessage());
+                                loginDialog.show();
+                            } else {
+                                AlertUtil.error("Ошибка запуска", e.getMessage());
+                                Platform.exit();
+                            }
+                        });
+                    }
+                });
             }
-            moduleLoader.initBusAndDeclarations();
-            Thread.sleep(1000L);
-            moduleLoader.getModule(DistributionModule.class).run();
-            Thread.sleep(3000L);
-            moduleLoader.getModule(Frontend.class).run();
-        } catch (Exception e) {
-            Log.err("Can't initialize modules! " + e.getMessage());
-            shutdownModules();
-            throw new RuntimeException("Can't initialize modules", e);
+        });
+
+        loginDialog.setOnCloseRequest(e -> {
+            if (!LoginResultStore.isLoggedIn()) {
+                Platform.exit();
+            }
+        });
+
+        loginDialog.show();
+    }
+
+    private void waitForServerReady(String host, int port) throws Exception {
+        long deadline = System.currentTimeMillis() + 30_000L;
+        while (System.currentTimeMillis() < deadline) {
+            try (Socket socket = new Socket(host, port)) {
+                return;
+            } catch (Exception e) {
+                Thread.sleep(300L);
+            }
         }
-        Log.out("✅ Modules initialized!");
+        throw new Exception("Локальный сервер не запустился в течение 30 секунд");
+    }
+
+    private void waitForIdentityReady(Backend backend) throws Exception {
+        long deadline = System.currentTimeMillis() + 30_000L;
+        while (System.currentTimeMillis() < deadline) {
+            IdentityModule identityModule = backend.getBackendModuleLoader().getIdentityModule();
+            if (identityModule != null && identityModule.getSessionService() != null) {
+                Thread.sleep(2000L);
+                return;
+            }
+            Thread.sleep(300L);
+        }
+        throw new Exception("IdentityModule не инициализировался в течение 30 секунд. SessionService = null");
     }
 
     @Override

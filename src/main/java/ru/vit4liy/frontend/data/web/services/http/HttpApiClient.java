@@ -33,6 +33,10 @@ public class HttpApiClient {
         authService = service;
     }
 
+    public static AuthClientService getAuthService() {
+        return authService;
+    }
+
     protected HttpRequest.Builder authenticatedRequest(String path) {
         HttpRequest.Builder builder = HttpRequest.newBuilder()
                 .uri(URI.create(baseUrl + path))
@@ -44,7 +48,7 @@ public class HttpApiClient {
         return builder;
     }
 
-    private boolean tryRefresh () {
+    private boolean tryRefresh() {
         synchronized (REFRESH_LOCK) {
             if (authService == null) return false;
             try {

@@ -140,10 +140,15 @@ public class MainController {
         fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("ITH файлы", "*.ith"));
         File file = fileChooser.showOpenDialog(null);
         if (file != null) {
-            if (AlertUtil.confirm("Импорт (затирание)", "Все текущие данные будут удалены и заменены данными из файла. Продолжить?")) {
+            if (AlertUtil.confirm("Импорт (затирание)",
+                    "Все текущие данные будут удалены и заменены данными из файла. Продолжить?")) {
                 ApplicationFeatures.runAsync(() -> {
                     try {
-                        App.getInstance().getModuleLoader().getDistributionModule().getImportService().importAll(ClientUser.get(), file, true);
+                        App.getInstance()
+                                .getModuleLoader()
+                                .getDistributionModule()
+                                .getImportService()
+                                .importAll(ClientUser.get(), file, true);
                         Platform.runLater(() -> {
                             AlertUtil.info("Успех", "Данные успешно импортированы");
                             refreshAllTabs();
@@ -163,10 +168,15 @@ public class MainController {
         fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("ITH файлы", "*.ith"));
         File file = fileChooser.showOpenDialog(null);
         if (file != null) {
-            if (AlertUtil.confirm("Импорт (добавочный)", "Данные из файла будут добавлены к существующим. Продолжить?")) {
+            if (AlertUtil.confirm("Импорт (добавочный)",
+                    "Данные из файла будут добавлены к существующим. Продолжить?")) {
                 ApplicationFeatures.runAsync(() -> {
                     try {
-                        App.getInstance().getModuleLoader().getDistributionModule().getImportService().importAll(ClientUser.get(), file, false);
+                        App.getInstance()
+                                .getModuleLoader()
+                                .getDistributionModule()
+                                .getImportService()
+                                .importAll(ClientUser.get(), file, false);
                         Platform.runLater(() -> {
                             AlertUtil.info("Успех", "Данные успешно добавлены");
                             refreshAllTabs();
@@ -189,7 +199,11 @@ public class MainController {
         if (file != null) {
             ApplicationFeatures.runAsync(() -> {
                 try {
-                    App.getInstance().getModuleLoader().getDistributionModule().getExportService().exportAll(ClientUser.get(), file);
+                    App.getInstance()
+                            .getModuleLoader()
+                            .getDistributionModule()
+                            .getExportService()
+                            .exportAll(ClientUser.get(), file);
                     Platform.runLater(() -> AlertUtil.info("Успех", "Данные успешно экспортированы в " + file.getName()));
                 } catch (Exception e) {
                     Platform.runLater(() -> AlertUtil.errorWithStack("Ошибка экспорта", e));
@@ -199,10 +213,14 @@ public class MainController {
     }
 
     @FXML
-    private void onFullDelete() {
+    private void onFullDelete(){
         ApplicationFeatures.runAsync(() -> {
             try {
-                App.getInstance().getModuleLoader().getBus().getDatabaseService().removeAll(ClientUser.get());
+                App.getInstance()
+                        .getModuleLoader()
+                        .getBus()
+                        .getDatabaseService()
+                        .removeAll(ClientUser.get());
                 Platform.runLater(() -> {
                     AlertUtil.info("Успех", "Данные успешно удалены!");
                     refreshAllTabs();
