@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import ru.vit4liy.base.web.ApiResponse;
 import ru.vit4liy.frontend.util.AuthRequiredException;
 import ru.vit4liy.frontend.util.AuthTokenStore;
+
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -101,8 +102,12 @@ public class HttpApiClient {
     protected <T> T getSingle(String path, Class<T> type) throws Exception {
         HttpRequest req = authenticatedRequest(path).GET().build();
         HttpResponse<String> resp = sendWithAuthRetry(req);
+        String body = resp.body();
+        if (body == null || body.isBlank()) {
+            throw new RuntimeException("Пустой ответ от сервера (код " + resp.statusCode() + ") для запроса: " + path);
+        }
         JavaType responseType = mapper.getTypeFactory().constructParametricType(ApiResponse.class, type);
-        ApiResponse<T> ar = mapper.readValue(resp.body(), responseType);
+        ApiResponse<T> ar = mapper.readValue(body, responseType);
         if (ar.status != 1) {
             throw new RuntimeException(ar.error != null ? ar.error : "Unknown server error");
         }
@@ -113,8 +118,12 @@ public class HttpApiClient {
         try {
             HttpRequest req = authenticatedRequest(path).GET().build();
             HttpResponse<String> resp = sendWithAuthRetry(req);
+            String body = resp.body();
+            if (body == null || body.isBlank()) {
+                throw new RuntimeException("Пустой ответ от сервера (код " + resp.statusCode() + ") для запроса: " + path);
+            }
             JavaType responseType = mapper.getTypeFactory().constructParametricType(ApiResponse.class, type);
-            ApiResponse<T> ar = mapper.readValue(resp.body(), responseType);
+            ApiResponse<T> ar = mapper.readValue(body, responseType);
             if (ar.status != 1) {
                 String err = ar.error != null ? ar.error.toLowerCase() : "";
                 if (err.contains("not found")) return Optional.empty();
@@ -131,9 +140,13 @@ public class HttpApiClient {
     protected <T> List<T> getList(String path, Class<T> elementType) throws Exception {
         HttpRequest req = authenticatedRequest(path).GET().build();
         HttpResponse<String> resp = sendWithAuthRetry(req);
+        String body = resp.body();
+        if (body == null || body.isBlank()) {
+            throw new RuntimeException("Пустой ответ от сервера (код " + resp.statusCode() + ") для запроса: " + path);
+        }
         JavaType listType = mapper.getTypeFactory().constructCollectionType(List.class, elementType);
         JavaType responseType = mapper.getTypeFactory().constructParametricType(ApiResponse.class, listType);
-        ApiResponse<List<T>> ar = mapper.readValue(resp.body(), responseType);
+        ApiResponse<List<T>> ar = mapper.readValue(body, responseType);
         if (ar.status != 1) {
             throw new RuntimeException(ar.error != null ? ar.error : "Unknown server error");
         }
@@ -147,8 +160,12 @@ public class HttpApiClient {
                 .header("Content-Type", "application/json")
                 .build();
         HttpResponse<String> resp = sendWithAuthRetry(req);
+        String respBody = resp.body();
+        if (respBody == null || respBody.isBlank()) {
+            throw new RuntimeException("Пустой ответ от сервера (код " + resp.statusCode() + ") для запроса: " + path);
+        }
         JavaType responseType = mapper.getTypeFactory().constructParametricType(ApiResponse.class, Long.class);
-        ApiResponse<Long> ar = mapper.readValue(resp.body(), responseType);
+        ApiResponse<Long> ar = mapper.readValue(respBody, responseType);
         if (ar.status != 1) {
             throw new RuntimeException(ar.error != null ? ar.error : "Unknown server error");
         }
@@ -162,8 +179,12 @@ public class HttpApiClient {
                 .header("Content-Type", "application/json")
                 .build();
         HttpResponse<String> resp = sendWithAuthRetry(req);
+        String respBody = resp.body();
+        if (respBody == null || respBody.isBlank()) {
+            throw new RuntimeException("Пустой ответ от сервера (код " + resp.statusCode() + ") для запроса: " + path);
+        }
         JavaType responseType = mapper.getTypeFactory().constructParametricType(ApiResponse.class, resultType);
-        ApiResponse<R> ar = mapper.readValue(resp.body(), responseType);
+        ApiResponse<R> ar = mapper.readValue(respBody, responseType);
         if (ar.status != 1) {
             throw new RuntimeException(ar.error != null ? ar.error : "Unknown server error");
         }
@@ -177,8 +198,12 @@ public class HttpApiClient {
                 .header("Content-Type", "application/json")
                 .build();
         HttpResponse<String> resp = sendWithAuthRetry(req);
+        String respBody = resp.body();
+        if (respBody == null || respBody.isBlank()) {
+            throw new RuntimeException("Пустой ответ от сервера (код " + resp.statusCode() + ") для запроса: " + path);
+        }
         JavaType responseType = mapper.getTypeFactory().constructParametricType(ApiResponse.class, Boolean.class);
-        ApiResponse<Boolean> ar = mapper.readValue(resp.body(), responseType);
+        ApiResponse<Boolean> ar = mapper.readValue(respBody, responseType);
         if (ar.status != 1) {
             throw new RuntimeException(ar.error != null ? ar.error : "Unknown server error");
         }
@@ -188,8 +213,12 @@ public class HttpApiClient {
     protected boolean deleteForBoolean(String path) throws Exception {
         HttpRequest req = authenticatedRequest(path).DELETE().build();
         HttpResponse<String> resp = sendWithAuthRetry(req);
+        String respBody = resp.body();
+        if (respBody == null || respBody.isBlank()) {
+            throw new RuntimeException("Пустой ответ от сервера (код " + resp.statusCode() + ") для запроса: " + path);
+        }
         JavaType responseType = mapper.getTypeFactory().constructParametricType(ApiResponse.class, Boolean.class);
-        ApiResponse<Boolean> ar = mapper.readValue(resp.body(), responseType);
+        ApiResponse<Boolean> ar = mapper.readValue(respBody, responseType);
         if (ar.status != 1) {
             throw new RuntimeException(ar.error != null ? ar.error : "Unknown server error");
         }

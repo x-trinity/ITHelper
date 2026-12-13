@@ -1,6 +1,6 @@
 package ru.vit4liy.backend.modules.data;
 
-import ru.vit4liy.App;
+import ru.vit4liy.backend.BackendContext;
 import ru.vit4liy.backend.modules.data.device.DeviceRepository;
 import ru.vit4liy.backend.modules.data.employee.EmployeeRepository;
 import ru.vit4liy.backend.modules.data.intersections.deviceLocation.DeviceLocationRepository;
@@ -20,6 +20,7 @@ import ru.vit4liy.modular.exception.ModuleInitializeException;
 import ru.vit4liy.modular.exception.ModuleShutdownException;
 import ru.vit4liy.perm.PermissionModule;
 import ru.vit4liy.rsc.DatabaseManager;
+
 import java.util.Set;
 
 public class DatabaseModule extends Module {
@@ -63,7 +64,8 @@ public class DatabaseModule extends Module {
             throw new ModuleInitializeException("PermissionModule not found!");
         }
         Log.out("Permission module has been initialized!");
-        this.databaseManager = new DatabaseManager(App.getLogger(), isMySQL, host, port, database, username, password);
+
+        this.databaseManager = new DatabaseManager(Log.getLogger(), isMySQL, host, port, database, username, password);
         this.deviceRepository = new DeviceRepository(databaseManager);
         this.employeeRepository = new EmployeeRepository(databaseManager);
         this.locationRepository = new LocationRepository(databaseManager);
@@ -76,8 +78,10 @@ public class DatabaseModule extends Module {
         this.oSystemRepository = new OSystemRepository(databaseManager);
         this.userRepository = new UserRepository(databaseManager);
         this.sessionRepository = new SessionRepository(databaseManager);
+
         Log.out("All repositories has been initialized!");
         databaseManager.startUp();
+
         this.localDataBus = new LocalDataBus(
                 permissionModule.getPermissionService(), databaseManager,
                 deviceRepository, employeeRepository,
@@ -85,6 +89,7 @@ public class DatabaseModule extends Module {
                 typeMarkRepository, deviceLocationRepository, employeeLocationRepository,
                 locationPhoneRepository, oSystemRepository
         );
+        BackendContext.setBus(this.localDataBus);
         Log.out("All database services has been initialized!");
     }
 

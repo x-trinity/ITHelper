@@ -19,6 +19,7 @@ groups:
       - "typemark.tab"
       - "phone.tab"
       - "os.tab"
+      - "dictionaries.tab"
   admin:
     name: "Администратор"
     inherits:

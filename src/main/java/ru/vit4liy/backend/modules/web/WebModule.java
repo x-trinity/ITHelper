@@ -1,7 +1,7 @@
 package ru.vit4liy.backend.modules.web;
 
 import io.javalin.Javalin;
-import ru.vit4liy.App;
+import ru.vit4liy.backend.modules.BackendModuleLoader;
 import ru.vit4liy.backend.modules.identity.IdentityModule;
 import ru.vit4liy.backend.modules.web.controllers.*;
 import ru.vit4liy.base.util.Log;
@@ -9,11 +9,12 @@ import ru.vit4liy.modular.Module;
 import ru.vit4liy.modular.ModuleLoader;
 import ru.vit4liy.modular.exception.ModuleInitializeException;
 import ru.vit4liy.modular.exception.ModuleShutdownException;
+
 import java.util.Set;
 
 public class WebModule extends Module {
     private Javalin app;
-    private final static int WEB_PORT = App.getConfig().getInt("web.port", 2301);
+    private int webPort;
     private DeviceController deviceController;
     private EmployeeController employeeController;
     private LocationController locationController;
@@ -35,7 +36,9 @@ public class WebModule extends Module {
 
     @Override
     public void initialize() throws ModuleInitializeException {
-        Log.out("Starting backend web application on port " + WEB_PORT + "...");
+        BackendModuleLoader bml = (BackendModuleLoader) loader;
+        this.webPort = bml.getConfig().getInt("web.port", 2301);
+        Log.out("Starting backend web application on port " + webPort + "...");
         IdentityModule identityModule;
         try {
             identityModule = loader.getModule(IdentityModule.class);
@@ -45,7 +48,7 @@ public class WebModule extends Module {
         this.app = Javalin.create();
         this.app.before(new JwtAuthMiddleware(identityModule));
         this.app.after(ctx -> CurrentUserHolder.clear());
-        this.app.start("0.0.0.0", WEB_PORT);
+        this.app.start("0.0.0.0", webPort);
         Log.out("Backend web application started successfully!");
         Log.out("Starting web controllers");
         this.deviceController = new DeviceController(app);
@@ -79,7 +82,7 @@ public class WebModule extends Module {
 
     @Override
     protected Set<Class<? extends Module>> dependencies() {
-        return Set.of();
+        return Set.of(IdentityModule.class);
     }
 
     public DeviceController getDeviceController() { return deviceController; }

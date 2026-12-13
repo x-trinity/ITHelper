@@ -2,7 +2,7 @@ package ru.vit4liy.backend.modules.web.controllers;
 
 import io.javalin.Javalin;
 import io.javalin.http.Context;
-import ru.vit4liy.App;
+import ru.vit4liy.backend.BackendContext;
 import ru.vit4liy.backend.modules.web.CurrentUserHolder;
 import ru.vit4liy.base.bus.BackendDataBus;
 import ru.vit4liy.base.web.ApiResponse;
@@ -15,7 +15,11 @@ public abstract class ApiController extends Controller {
     }
 
     protected BackendDataBus bus() {
-        return App.getInstance().bus();
+        BackendDataBus bus = BackendContext.getBus();
+        if (bus == null) {
+            throw new IllegalStateException("BackendDataBus is not initialized. Ensure BackendContext.setBus() was called.");
+        }
+        return bus;
     }
 
     protected Permissible executor() {

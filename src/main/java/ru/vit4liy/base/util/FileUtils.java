@@ -43,7 +43,7 @@ public class FileUtils {
     }
 
     public static Path getConfigPath() {
-        return getBaseDir().resolve("config.yml");
+        return getBaseDir().resolve("app-config.yml");
     }
 
     public static Path getLogsDir() {

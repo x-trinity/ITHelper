@@ -44,6 +44,7 @@ import java.util.concurrent.TimeUnit;
 public class App extends Application {
     private static Config CONFIG;
     private static Logger LOGGER;
+    private static BackendDataBus headlessBus;
     private static final ExecutorService POOL = Executors.newVirtualThreadPerTaskExecutor();
     private static final ObjectMapper objectMapper = new ObjectMapper()
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
@@ -55,6 +56,8 @@ public class App extends Application {
     public static App getInstance() { return instance; }
     public ApplicationModuleLoader getModuleLoader() { return moduleLoader; }
     public static ExecutorService getPool() { return POOL; }
+    public static void setHeadlessBus(BackendDataBus bus) { headlessBus = bus; }
+    public static BackendDataBus getHeadlessBus() { return headlessBus; }
 
     public BackendDataBus bus() {
         if (moduleLoader == null) {
@@ -64,25 +67,41 @@ public class App extends Application {
         return moduleLoader.getBus();
     }
 
+    public static void initHeadlessEnvironment() {
+        if (CONFIG == null) {
+            System.out.printf("Initialising work directory...%n");
+            FileUtils.initDirectories(true, ".ith");
+            System.out.printf("Directory %s successfully initialised%n", FileUtils.getBaseDir());
+            System.out.println("Initialising app-config.yml...");
+            CONFIG = new Config(FileUtils.getConfigPath(), "app-config.yml");
+            System.out.println("app-config.yml initialized!");
+            try {
+                CONFIG.load();
+            } catch (IOException e) {
+                throw new RuntimeException("Can't load configuration from: " + FileUtils.getBaseDir(), e);
+            }
+            LOGGER = new FileTerminalLogger(FileUtils.getBaseDir(),
+                    DateTimeFormatter.ofPattern("dd-MM-yyyy_HH_mm_ss").format(LocalDateTime.now()));
+            Log.init(LOGGER, CONFIG.getBoolean("debug", false));
+            System.out.println("Logger successfully initialized!");
+        }
+    }
+
     @Override
     public void start(Stage stage) throws Exception {
         instance = this;
         moduleLoader = new ApplicationModuleLoader(POOL, false, stage, getParameters());
         moduleLoader.load();
-
         boolean isLocal = App.getConfig().getBoolean("server.localserver", true);
         String host = isLocal ? "localhost" : App.getConfig().getString("server.remote.host", "localhost");
         int port = isLocal ? App.getConfig().getInt("web.port", 2301) : App.getConfig().getInt("server.remote.port", 2301);
         String baseUrl = "http://" + host + ":" + port;
-
         AuthClientService authClient = new AuthClientService(
                 HttpClient.newHttpClient(), baseUrl, App.getObjectMapper());
         HttpApiClient.setAuthService(authClient);
-
         stage.setScene(new Scene(new StackPane()));
         LoginDialog loginDialog = new LoginDialog(authClient);
         loginDialog.initOwner(stage);
-
         Stage loadingStage = new Stage();
         loadingStage.initOwner(stage);
         loadingStage.initStyle(StageStyle.UNDECORATED);
@@ -98,7 +117,6 @@ public class App extends Application {
         Scene loadingScene = new Scene(loadingBox);
         loadingStage.setScene(loadingScene);
         loadingStage.setResizable(false);
-
         loginDialog.resultProperty().addListener((obs, oldVal, newVal) -> {
             if (newVal != null && newVal) {
                 loginDialog.close();
@@ -109,18 +127,14 @@ public class App extends Application {
                         boolean isLocalServer = LoginResultStore.isLocalServer();
                         String h = LoginResultStore.getHost();
                         int p = LoginResultStore.getPort();
-
                         Backend backend = moduleLoader.getBackend();
-
                         if (isLocalServer && backend == null) {
                             Platform.runLater(() -> loadingLabel.setText("Запуск локального сервера..."));
                             backend = new Backend(moduleLoader, POOL);
                             moduleLoader.addBackend(backend);
                             moduleLoader.getModule(Backend.class).run();
-
                             Platform.runLater(() -> loadingLabel.setText("Ожидание готовности сервера..."));
                             waitForServerReady(h, p);
-
                             Platform.runLater(() -> loadingLabel.setText("Ожидание инициализации IdentityModule..."));
                             waitForIdentityReady(backend);
                         } else if (isLocalServer) {
@@ -128,13 +142,11 @@ public class App extends Application {
                             waitForServerReady(h, p);
                             waitForIdentityReady(backend);
                         }
-
                         Platform.runLater(() -> loadingLabel.setText("Авторизация..."));
                         String localBaseUrl = "http://" + h + ":" + p;
                         AuthClientService localAuthClient = new AuthClientService(
                                 HttpClient.newHttpClient(), localBaseUrl, App.getObjectMapper());
                         HttpApiClient.setAuthService(localAuthClient);
-
                         AuthResponse ar = localAuthClient.login(
                                 LoginResultStore.getUsername(),
                                 LoginResultStore.getPassword(),
@@ -151,18 +163,14 @@ public class App extends Application {
                                 ar.user != null ? ar.user.roleDisplayName : "default",
                                 ar.user != null && ar.user.permissions != null ? ar.user.permissions : new ArrayList<>()
                         );
-
                         Platform.runLater(() -> loadingLabel.setText("Инициализация модулей..."));
                         moduleLoader.initBusAndDeclarations(h, p, isLocalServer);
                         Thread.sleep(1000L);
-
                         Platform.runLater(() -> loadingLabel.setText("Запуск распределения данных..."));
                         moduleLoader.getModule(DistributionModule.class).run();
                         Thread.sleep(1000L);
-
                         Platform.runLater(() -> loadingLabel.setText("Запуск интерфейса..."));
                         moduleLoader.getModule(Frontend.class).run();
-
                         Platform.runLater(() -> {
                             loadingStage.close();
                             stage.show();
@@ -172,27 +180,22 @@ public class App extends Application {
                         e.printStackTrace();
                         Platform.runLater(() -> {
                             loadingStage.close();
-
-                            // ИСПРАВЛЕНИЕ: Показываем Alert синхронно, дожидаемся нажатия ОК, и только потом открываем диалог снова
                             Alert alert = new Alert(Alert.AlertType.ERROR);
                             alert.setTitle("Ошибка входа");
                             alert.setHeaderText("Не удалось выполнить вход");
                             alert.setContentText(e.getMessage() != null ? e.getMessage() : "Неизвестная ошибка");
                             alert.showAndWait();
-
                             loginDialog.show();
                         });
                     }
                 });
             }
         });
-
         loginDialog.setOnCloseRequest(e -> {
             if (!LoginResultStore.isLoggedIn()) {
                 Platform.exit();
             }
         });
-
         loginDialog.show();
     }
 
@@ -248,7 +251,6 @@ public class App extends Application {
         } catch (Exception e) {
             Log.err("Backend shutdown error: " + e.getMessage());
         }
-
         POOL.shutdownNow();
         try {
             if (!POOL.awaitTermination(2, TimeUnit.SECONDS)) {
@@ -275,20 +277,7 @@ public class App extends Application {
     }
 
     public static void main(String[] args) {
-        System.out.printf("Initialising work directory...%n");
-        FileUtils.initDirectories(true, ".ith");
-        System.out.printf("Directory %s successfully initialised%n", FileUtils.getBaseDir());
-        System.out.println("Initialising config.yml...");
-        CONFIG = new Config(FileUtils.getConfigPath(), "config.yml");
-        System.out.println("config.yml initialized!");
-        try {
-            CONFIG.load();
-        } catch (IOException e) {
-            throw new RuntimeException("Can't load configuration from: " + FileUtils.getBaseDir(), e);
-        }
-        LOGGER = new FileTerminalLogger(FileUtils.getBaseDir(),
-                DateTimeFormatter.ofPattern("dd-MM-yyyy_HH_mm_ss").format(LocalDateTime.now()));
-        Log.out("Logger successfully initialized!");
+        initHeadlessEnvironment();
         launch(args);
     }
 
