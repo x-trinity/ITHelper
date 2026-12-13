@@ -6,6 +6,7 @@ import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.layout.StackPane;
@@ -29,6 +30,7 @@ import ru.vit4liy.frontend.util.AuthTokenStore;
 import ru.vit4liy.it72h.lib.config.Config;
 import ru.vit4liy.it72h.lib.logger.log.FileTerminalLogger;
 import ru.vit4liy.it72h.lib.logger.log.Logger;
+
 import java.io.IOException;
 import java.net.Socket;
 import java.net.http.HttpClient;
@@ -45,7 +47,6 @@ public class App extends Application {
     private static final ExecutorService POOL = Executors.newVirtualThreadPerTaskExecutor();
     private static final ObjectMapper objectMapper = new ObjectMapper()
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-
     private static App instance;
     private ApplicationModuleLoader moduleLoader;
 
@@ -79,7 +80,6 @@ public class App extends Application {
         HttpApiClient.setAuthService(authClient);
 
         stage.setScene(new Scene(new StackPane()));
-
         LoginDialog loginDialog = new LoginDialog(authClient);
         loginDialog.initOwner(stage);
 
@@ -87,17 +87,14 @@ public class App extends Application {
         loadingStage.initOwner(stage);
         loadingStage.initStyle(StageStyle.UNDECORATED);
         loadingStage.setTitle("Ожидание");
-
         ProgressIndicator progress = new ProgressIndicator();
         progress.setPrefSize(60, 60);
         Label loadingLabel = new Label("Ожидание запуска...");
         loadingLabel.setStyle("-fx-font-size: 16px;");
-
         VBox loadingBox = new VBox(15, progress, loadingLabel);
         loadingBox.setAlignment(javafx.geometry.Pos.CENTER);
         loadingBox.setPadding(new Insets(30, 50, 30, 50));
         loadingBox.setStyle("-fx-background-color: #f3f4f6; -fx-background-radius: 10;");
-
         Scene loadingScene = new Scene(loadingBox);
         loadingStage.setScene(loadingScene);
         loadingStage.setResizable(false);
@@ -106,7 +103,6 @@ public class App extends Application {
             if (newVal != null && newVal) {
                 loginDialog.close();
                 loadingStage.show();
-
                 App.getPool().submit(() -> {
                     try {
                         Log.out("Modules initializing...");
@@ -114,9 +110,11 @@ public class App extends Application {
                         String h = LoginResultStore.getHost();
                         int p = LoginResultStore.getPort();
 
-                        if (isLocalServer) {
+                        Backend backend = moduleLoader.getBackend();
+
+                        if (isLocalServer && backend == null) {
                             Platform.runLater(() -> loadingLabel.setText("Запуск локального сервера..."));
-                            Backend backend = new Backend(moduleLoader, POOL);
+                            backend = new Backend(moduleLoader, POOL);
                             moduleLoader.addBackend(backend);
                             moduleLoader.getModule(Backend.class).run();
 
@@ -125,32 +123,34 @@ public class App extends Application {
 
                             Platform.runLater(() -> loadingLabel.setText("Ожидание инициализации IdentityModule..."));
                             waitForIdentityReady(backend);
-
-                            Platform.runLater(() -> loadingLabel.setText("Авторизация..."));
-                            String localBaseUrl = "http://" + h + ":" + p;
-                            AuthClientService localAuthClient = new AuthClientService(
-                                    HttpClient.newHttpClient(), localBaseUrl, App.getObjectMapper());
-                            HttpApiClient.setAuthService(localAuthClient);
-
-                            AuthResponse ar = localAuthClient.login(
-                                    LoginResultStore.getUsername(),
-                                    LoginResultStore.getPassword(),
-                                    LoginResultStore.getDevice()
-                            );
-
-                            if (ar.status != 1) {
-                                throw new Exception(ar.error != null ? ar.error : "Ошибка авторизации");
-                            }
-
-                            AuthTokenStore.setTokens(
-                                    ar.accessToken,
-                                    ar.refreshToken,
-                                    ar.user != null ? ar.user.username : LoginResultStore.getUsername(),
-                                    ar.user != null ? ar.user.role : "default",
-                                    ar.user != null ? ar.user.roleDisplayName : "default",
-                                    ar.user != null && ar.user.permissions != null ? ar.user.permissions : new ArrayList<>()
-                            );
+                        } else if (isLocalServer) {
+                            Platform.runLater(() -> loadingLabel.setText("Проверка локального сервера..."));
+                            waitForServerReady(h, p);
+                            waitForIdentityReady(backend);
                         }
+
+                        Platform.runLater(() -> loadingLabel.setText("Авторизация..."));
+                        String localBaseUrl = "http://" + h + ":" + p;
+                        AuthClientService localAuthClient = new AuthClientService(
+                                HttpClient.newHttpClient(), localBaseUrl, App.getObjectMapper());
+                        HttpApiClient.setAuthService(localAuthClient);
+
+                        AuthResponse ar = localAuthClient.login(
+                                LoginResultStore.getUsername(),
+                                LoginResultStore.getPassword(),
+                                LoginResultStore.getDevice()
+                        );
+                        if (ar.status != 1) {
+                            throw new Exception(ar.error != null ? ar.error : "Ошибка авторизации");
+                        }
+                        AuthTokenStore.setTokens(
+                                ar.accessToken,
+                                ar.refreshToken,
+                                ar.user != null ? ar.user.username : LoginResultStore.getUsername(),
+                                ar.user != null ? ar.user.role : "default",
+                                ar.user != null ? ar.user.roleDisplayName : "default",
+                                ar.user != null && ar.user.permissions != null ? ar.user.permissions : new ArrayList<>()
+                        );
 
                         Platform.runLater(() -> loadingLabel.setText("Инициализация модулей..."));
                         moduleLoader.initBusAndDeclarations(h, p, isLocalServer);
@@ -172,14 +172,15 @@ public class App extends Application {
                         e.printStackTrace();
                         Platform.runLater(() -> {
                             loadingStage.close();
-                            boolean isLocalServer = LoginResultStore.isLocalServer();
-                            if (isLocalServer) {
-                                AlertUtil.error("Ошибка входа", e.getMessage());
-                                loginDialog.show();
-                            } else {
-                                AlertUtil.error("Ошибка запуска", e.getMessage());
-                                Platform.exit();
-                            }
+
+                            // ИСПРАВЛЕНИЕ: Показываем Alert синхронно, дожидаемся нажатия ОК, и только потом открываем диалог снова
+                            Alert alert = new Alert(Alert.AlertType.ERROR);
+                            alert.setTitle("Ошибка входа");
+                            alert.setHeaderText("Не удалось выполнить вход");
+                            alert.setContentText(e.getMessage() != null ? e.getMessage() : "Неизвестная ошибка");
+                            alert.showAndWait();
+
+                            loginDialog.show();
                         });
                     }
                 });
@@ -247,6 +248,7 @@ public class App extends Application {
         } catch (Exception e) {
             Log.err("Backend shutdown error: " + e.getMessage());
         }
+
         POOL.shutdownNow();
         try {
             if (!POOL.awaitTermination(2, TimeUnit.SECONDS)) {

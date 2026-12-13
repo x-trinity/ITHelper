@@ -36,21 +36,18 @@ public class WebModule extends Module {
     @Override
     public void initialize() throws ModuleInitializeException {
         Log.out("Starting backend web application on port " + WEB_PORT + "...");
-
         IdentityModule identityModule;
         try {
             identityModule = loader.getModule(IdentityModule.class);
         } catch (ClassNotFoundException e) {
             throw new ModuleInitializeException("IdentityModule not found!");
         }
-
         this.app = Javalin.create();
         this.app.before(new JwtAuthMiddleware(identityModule));
+        this.app.after(ctx -> CurrentUserHolder.clear());
         this.app.start("0.0.0.0", WEB_PORT);
-
         Log.out("Backend web application started successfully!");
         Log.out("Starting web controllers");
-
         this.deviceController = new DeviceController(app);
         this.employeeController = new EmployeeController(app);
         this.locationController = new LocationController(app);
@@ -65,7 +62,6 @@ public class WebModule extends Module {
         this.authController = new AuthController(app, identityModule);
         this.userController = new UserController(app);
         this.sessionController = new SessionController(app);
-
         Log.out("All controllers has been started successfully!");
     }
 

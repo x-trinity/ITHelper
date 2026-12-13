@@ -7,7 +7,6 @@ import ru.vit4liy.backend.modules.token.TokenModule;
 import ru.vit4liy.base.model.user.User;
 import ru.vit4liy.perm.Permissible;
 import x.trinity.jwt.JwtExtractException;
-
 import java.sql.SQLException;
 import java.util.Map;
 
@@ -21,26 +20,21 @@ public class JwtAuthMiddleware implements Handler {
     @Override
     public void handle(Context ctx) {
         String path = ctx.path();
-
         if (path.startsWith("/api/auth/login") || path.startsWith("/api/auth/refresh")) {
             return;
         }
-
         TokenModule tokenModule = identityModule.getTokenModule();
         String token = tokenModule.extractBearerToken(ctx);
-
         if (token == null || token.isBlank()) {
             ctx.status(401);
             ctx.json(Map.of("status", 0, "error", "Access token is missing"));
             ctx.skipRemainingHandlers();
             return;
         }
-
         try {
             var jwtResult = tokenModule.jwtExtractResult(token);
             String username = jwtResult.username();
             String device = jwtResult.clientTitle();
-
             User user = identityModule.getUserService().findByUsernameInternal(username).orElse(null);
             if (user == null) {
                 ctx.status(401);
@@ -48,7 +42,6 @@ public class JwtAuthMiddleware implements Handler {
                 ctx.skipRemainingHandlers();
                 return;
             }
-
             CurrentUserHolder.set(new JwtPermissible(user));
         } catch (JwtExtractException e) {
             ctx.status(401);
@@ -56,8 +49,6 @@ public class JwtAuthMiddleware implements Handler {
             ctx.skipRemainingHandlers();
         } catch (SQLException e) {
             throw new RuntimeException(e);
-        } finally {
-            CurrentUserHolder.clear();
         }
     }
 

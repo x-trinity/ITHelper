@@ -70,8 +70,13 @@ public class EmployeeLocationController extends ApiController {
     private void create(Context ctx) {
         try {
             EmployeeLocation el = ctx.bodyAsClass(EmployeeLocation.class);
-            MultiId<Long> id = bus().getEmployeeLocationService().create(executor(), el);
-            sendOk(ctx, id);
+            ru.vit4liy.rsc.misc.MultiId<Long> id = bus().getEmployeeLocationService().create(executor(), el);
+
+            java.util.Map<String, Object> result = new java.util.HashMap<>();
+            result.put("employeeId", id.getByIdx(0));
+            result.put("locationId", id.getByIdx(1));
+
+            sendOk(ctx, result);
         } catch (Exception e) {
             handleException(ctx, e);
         }

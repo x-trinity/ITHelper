@@ -70,13 +70,17 @@ public class DeviceLocationController extends ApiController {
     private void create(Context ctx) {
         try {
             DeviceLocation dl = ctx.bodyAsClass(DeviceLocation.class);
-            MultiId<Long> id = bus().getDeviceLocationService().create(executor(), dl);
-            sendOk(ctx, id);
+            ru.vit4liy.rsc.misc.MultiId<Long> id = bus().getDeviceLocationService().create(executor(), dl);
+
+            java.util.Map<String, Object> result = new java.util.HashMap<>();
+            result.put("deviceId", id.getByIdx(0));
+            result.put("locationId", id.getByIdx(1));
+
+            sendOk(ctx, result);
         } catch (Exception e) {
             handleException(ctx, e);
         }
     }
-
     private void update(Context ctx) {
         try {
             DeviceLocation dl = ctx.bodyAsClass(DeviceLocation.class);

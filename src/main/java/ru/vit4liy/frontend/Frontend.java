@@ -194,20 +194,23 @@ public class Frontend extends Module {
         } catch (Exception e) {
             Log.wrn("Backend shutdown before restart error: " + e.getMessage());
         }
-
         try {
             String javaBin = Paths.get(System.getProperty("java.home"), "bin", "java").toString();
             if (System.getProperty("os.name").toLowerCase().contains("win")) {
                 javaBin += ".exe";
             }
-
             List<String> command = new ArrayList<>();
             command.add(javaBin);
 
             List<String> jvmArgs = ManagementFactory.getRuntimeMXBean().getInputArguments();
+            boolean hasModulePath = false;
+            boolean hasAddModules = false;
+
             for (String arg : jvmArgs) {
                 if (!arg.startsWith("-agentlib:jdwp") && !arg.startsWith("-javaagent:")) {
                     command.add(arg);
+                    if (arg.startsWith("--module-path")) hasModulePath = true;
+                    if (arg.startsWith("--add-modules")) hasAddModules = true;
                 }
             }
 
@@ -217,22 +220,27 @@ public class Frontend extends Module {
                 command.add(classpath);
             }
 
-            command.add("--module-path");
-            command.add(System.getProperty("javafx.module.path", System.getProperty("java.home") + "/lib"));
-            command.add("--add-modules");
-            command.add("javafx.controls,javafx.fxml,javafx.graphics");
+            if (!hasModulePath) {
+                String javafxModulePath = System.getProperty("javafx.module.path");
+                if (javafxModulePath != null && !javafxModulePath.isBlank()) {
+                    command.add("--module-path");
+                    command.add(javafxModulePath);
+                }
+            }
+
+            if (!hasAddModules) {
+                command.add("--add-modules");
+                command.add("javafx.controls,javafx.fxml,javafx.graphics");
+            }
 
             command.add("ru.vit4liy.Launcher");
 
             Log.out("Restart command: " + String.join(" ", command));
-
             ProcessBuilder pb = new ProcessBuilder(command);
             pb.inheritIO();
             pb.directory(new File(System.getProperty("user.dir")));
             Process process = pb.start();
-
             Log.out("✅ New process started (PID: " + process.pid() + "), exiting current...");
-
             Thread.sleep(2000);
             System.exit(0);
         } catch (Exception e) {

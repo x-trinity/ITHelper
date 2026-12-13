@@ -1,6 +1,5 @@
 package ru.vit4liy.base.model.device.system;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import ru.vit4liy.base.bus.ObjectEntity;
 import ru.vit4liy.base.bus.services.OSystemBusService;
 import ru.vit4liy.base.distribution.PrimaryId;
@@ -13,7 +12,6 @@ public class OSystem implements DatabaseEntity {
     @PrimaryId private long id;
     @UniqueValueIdentifier private String displayName;
 
-    @JsonIgnore
     public Long getId() {
         return id;
     }
